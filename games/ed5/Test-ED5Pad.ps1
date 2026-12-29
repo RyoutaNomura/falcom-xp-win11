@@ -58,7 +58,7 @@ public static class Ed5WinMM {
     [DllImport("winmm.dll")] public static extern uint joyGetPosEx(uint id, ref JOYINFOEX ji);
     [DllImport("winmm.dll", CharSet = CharSet.Unicode)] public static extern uint joyGetDevCapsW(UIntPtr id, ref JOYCAPSW jc, uint cb);
 
-    // キーの最終書き込み時刻（ED5 は終了時に設定を書き戻すので、いつ変わったかの手がかりになる）
+    // キーの最終書き込み時刻（値がいつ変わったかの手がかり。ED5 が書き込むタイミングは未確認）
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode)]
     public static extern int RegOpenKeyEx(UIntPtr hKey, string subKey, int options, int sam, out UIntPtr result);
     [DllImport("advapi32.dll")]
@@ -118,7 +118,7 @@ if (Test-Path -LiteralPath $key) {
     }
     $lw = [Ed5WinMM]::KeyLastWrite('SOFTWARE\FALCOM\ED5_XP')
     if ($lw) {
-        Write-Inf ("キーの最終更新: {0:yyyy-MM-dd HH:mm:ss}（ED5_XP.EXE の終了時か ED5_CFG.EXE の保存時に書かれる）" -f $lw)
+        Write-Inf ("キーの最終更新: {0:yyyy-MM-dd HH:mm:ss}（いつ変わったかの手がかり。Joystick 以外の値の変更でも更新される）" -f $lw)
     }
 } else {
     Write-Inf 'キーが無い（ED5_CFG.EXE を一度も保存していない）。既定値 Joystick=1 で動く'

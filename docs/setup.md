@@ -547,8 +547,8 @@ powershell -ExecutionPolicy Bypass -File .\games\ed5\Test-ED5Pad.ps1
 **実例（ハンドヘルドではない Windows 11 PC、GuliKit を Bluetooth の Xbox モードで接続）**:
 以前は Playnite から起動して効いていたのが、効かなくなった。スクリプトの結果は次のとおり。
 
-- `Joystick = 0`。キーの最終更新時刻は、`ED5_XP.EXE` を終了した直後だった。
-  ゲーム内の環境設定で「ジョイスティック」が OFF のまま保存されたと見られる
+- `Joystick = 0`。キーの最終更新時刻は、`ED5_XP.EXE` の最終アクセス時刻の約 8 分後だった（終了時刻の記録は無い）。
+  ゲーム内の環境設定で「ジョイスティック」が OFF のまま保存されたと推測しているが、きっかけは未確認
   （ED5 はゲーム内のメニューでもこの値を切り替える。[analysis 1.4](analysis.md#ポーリング0x42c190)）
 - ED5 が使う ID 0 は `VID_045E&PID_02E0`（Xbox モードのパッド自身）。ほかに応答する ID は無い
 - 手順 3 で上下左右とボタン 1・2 が届いた
