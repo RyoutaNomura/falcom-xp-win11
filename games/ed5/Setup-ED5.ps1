@@ -12,11 +12,11 @@
 
  このスクリプトが「なぜそうしているか」は docs/ にある。ここには書かない。
    docs/analysis/ed5.md     ED5_XP.EXE を解析して確認した事実
-   docs/setup.md            セットアップの手順
-   docs/settings.md         設定する値と、その理由
-   docs/save-sync.md        セーブ同期
-   docs/troubleshooting.md  うまく動かないとき
-   CONTRIBUTING.md          スクリプトと文書を直すときの規約
+   docs/setup.md            セットアップ手順
+   docs/settings.md         設定リファレンス
+   docs/save-sync.md        セーブデータの同期
+   docs/troubleshooting.md  トラブルシューティング
+   CONTRIBUTING.md          開発規約
 
  ED3 / ED4 との違い（docs/analysis/ed5.md）:
    - ED3 と同じく exe 自身が DDRAW.dll を import する。DLLDV\ は無い
@@ -867,7 +867,7 @@ Write-Host @"
        BGM             : WAVE（WAVEDVD\ の WAV を鳴らす）/ MIDI / なし
        VRAM            : 描画が崩れる場合は「メイン」を試す（-GameSurface main）
        描画速度固定    : 自動 / 同期
-       描画精度        : 標準 / 少し粗い / 粗い（進行速度が変わる。docs/setup.md「進行速度を変える」）
+       描画精度        : 標準 / 少し粗い / 粗い（進行速度が変わる。docs/setup.md「進行速度の変更」）
      画面モードの設定は存在しない（exe 側で排他フルスクリーン固定）。
      ウィンドウ表示は cnc-ddraw 側で作る。
   2. $ExeName を直接起動して、$AspectRatio で映ることを確認する
@@ -879,7 +879,7 @@ Write-Host @"
     Use_Window.cmd      → $WindowWidth x $WindowHeight のウィンドウ
     Use_Fullscreen.cmd  → フルスクリーン（$AspectRatio レターボックス）
 
-  うまく動かないとき
+  トラブルシューティング
   ------------------
     docs/troubleshooting.md に症状別の切り分け手順がある。
     「DirectDraw Init FAILED」が出るなら ddraw.dll が読まれていない。

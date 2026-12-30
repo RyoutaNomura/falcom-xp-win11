@@ -1,8 +1,8 @@
 # `ED5_XP.EXE` の解析結果
 
-英雄伝説V「海の檻歌」。DEP・マニフェストなど 3 本に共通する仕様は[3 本の違いと共通事項](README.md)。
-**ED3 型（exe 自身が `DDRAW.dll` を import）と ED4 型（設定はレジストリ）の混在。**
-ED3 / ED4 のどちらのスクリプトをそのまま流用してもいけない。
+英雄伝説V「海の檻歌」。DEP・マニフェストなどの共通仕様は[タイトル間の差異と共通仕様](README.md)を参照。
+**ED3 と同じ方式（実行ファイル自身が `DDRAW.dll` を import）と、ED4 と同じ方式（設定はレジストリ）が混在する。**
+ED3 / ED4 のスクリプトは流用できない。
 
 ## フォルダ構成
 
@@ -17,7 +17,7 @@ MIDI_GM/                    ← BGM (*.MID)
 WAVEDVD/                    ← BGM (*.WAV)
 ```
 
-**`DLLDV\` が無い。** ED4 のような描画ドライバ DLL の仕組みを持たない。
+**`DLLDV\` は存在しない。** ED4 のような描画ドライバ DLL の仕組みを持たない。
 
 ## インポート（抜粋）
 
@@ -35,14 +35,14 @@ GDI32.dll     CreatePalette, SelectPalette, GetSystemPaletteEntries,
               CreateDIBSection, BitBlt, ...
 ```
 
-確定すること:
+設定への影響:
 
-| 事実 | 帰結 |
+| 仕様 | 影響 |
 |---|---|
-| `DDRAW.dll` を呼ぶのは **exe 自身** | 差し替え用の `ddraw.dll` はゲーム直下でそのまま効く。ED4 のような `DLLDV\` の考慮は要らない |
-| `CreatePalette` / `SelectPalette` / `GetSystemPaletteEntries` を使う | **パレット（8bit）前提の描画。** 下の `SetDisplayMode` と一致する |
+| `DDRAW.dll` の呼び出し元は**実行ファイル自身** | 置換用の `ddraw.dll` はゲームフォルダの直下に配置する。ED4 のような `DLLDV\` の考慮は不要 |
+| `CreatePalette` / `SelectPalette` / `GetSystemPaletteEntries` を使う | **パレット（8bit）前提の描画。** 後述の `SetDisplayMode` の指定と一致する |
 
-## 画面モード — 640x480 / **8bit (256色)** の排他フルスクリーン固定
+## 画面モード（640x480 / 8bit 排他フルスクリーン固定）
 
 `DirectDrawCreate` のあと `QueryInterface` で `IID_IDirectDraw2`
 （`b3a6f3e0-2b43-11cf-a2de-00aa00b93356`）を取り、`0x0042a3d0` の初期化関数で:
@@ -53,32 +53,32 @@ SetDisplayMode(640, 480, 8, 60, 0)    ; 失敗したら
 SetDisplayMode(640, 480, 8,  0, 0)    ; リフレッシュレート指定なしで再試行
 ```
 
-オープニング用の別経路（ウィンドウクラス名 `"Open"`、`0x0046dd` 付近）だけは 16bit を先に試す:
+オープニング用の別経路（ウィンドウクラス名 `"Open"`、`0x0046dd` 付近）のみ、16bit を先に試す:
 
 ```
 SetDisplayMode(640, 480, 16, 0, 0)    ; 失敗したら
 SetDisplayMode(640, 480,  8, 0, 0)
 ```
 
-どちらも失敗すると `"DirectDraw Init FAILED"` のメッセージボックスが出る。
+どちらも失敗すると `"DirectDraw Init FAILED"` のメッセージボックスが表示される。
 
-| 事実 | 帰結 |
+| 仕様 | 影響 |
 |---|---|
 | 本編が要求する色深度は **8bit** | **Windows 8 以降のデスクトップは 32bit 固定で、8bit の画面モードは存在しない。** cnc-ddraw が事実上の必須条件 |
-| 16bit を要求するのはオープニングの経路だけ | **`16BITCOLOR` は ED5 には当てない。** 16bit 前提なのは ED4 の描画ドライバの話（[ED4 のドライバ](ed4.md#dlldv--実行時にロードされるドライバ)） |
-| 排他フルスクリーン (`DDSCL_EXCLUSIVE`) を取りにいく | `nonexclusive=true` が要る（[4:3 を保つ](../settings.md#43-を保つ)） |
+| 16bit を要求するのはオープニングの経路のみ | **ED5 には `16BITCOLOR` を設定しない。** 16bit を前提とするのは ED4 の描画ドライバ（[ED4 のドライバ](ed4.md#dlldv動的ロードされるドライバ)） |
+| 排他フルスクリーン (`DDSCL_EXCLUSIVE`) を要求する | `nonexclusive=true` が必要（[アスペクト比の維持](../settings.md#アスペクト比の維持)） |
 | 解像度は 640x480 | **4:3 固定**（ED3 / ED4 と同じ） |
 
 `DDSCL_NORMAL`（ウィンドウ）側の分岐もコード上は存在するが、それを選ぶフラグ
-（`0x004becf9`）は WinMain で `1` に初期化されたあと、`0` を書く箇所がどこにも無い。
-`ED5_CFG.EXE` のダイアログにもスクリーンモードの項目が無い。
-→ **ゲーム側にウィンドウモードは無い。** 表示のウィンドウ化は cnc-ddraw 側で作る。
+（`0x004becf9`）は WinMain で `1` に初期化されたあと、`0` を書き込む箇所が存在しない。
+`ED5_CFG.EXE` のダイアログにもスクリーンモードの項目はない。
+→ **ゲーム側にウィンドウモードはない。** ウィンドウ表示は cnc-ddraw で実現する。
 
-## 設定の保存先は**レジストリ**
+## 設定の保存先（レジストリ）
 
 **`HKEY_CURRENT_USER\SOFTWARE\FALCOM\ED5_XP`**
 
-`ED5_CFG.EXE` の設定テーブル（`0x00409110` 以降）から読んだ値名・選択肢・既定値:
+`ED5_CFG.EXE` の設定テーブル（`0x00409110` 以降）から取得した値名・選択肢・既定値:
 
 | 値名 | 型 | ダイアログ上の項目 | 値 | 既定 |
 |---|---|---|---|---|
@@ -92,7 +92,7 @@ SetDisplayMode(640, 480,  8, 0, 0)
 | **`Frame`** | DWORD | 描画精度 | `0`=標準 / `1`=少し粗い / `2`=粗い | `0` |
 | `BGM` | DWORD | BGM | `0`=なし / `1`=WAVE / `2`=MIDI | `1` |
 
-ON/OFF の対応は推測ではない。テーブルの各エントリは
+ON / OFF の対応は、次の処理から確認した。テーブルの各エントリは
 `{値名, 第1コントロールID, 第2コントロールID, 既定値}` の 16 バイトで、
 `0x00401561` のループが
 
@@ -103,13 +103,13 @@ SendDlgItemMessage(id2, BM_SETCHECK, (value == 0))
 
 を呼ぶ。**非 0 ならダイアログ上の第1選択肢が選ばれる。**
 
-**`ScreenMode` も `EnableDirect3D` も無い。** ED4 で必要だった設定が ED5 には存在しない
-（画面モードは exe 側で固定、Direct3D を使う経路が無い）。
+**`ScreenMode` と `EnableDirect3D` は存在しない。**
+画面モードは実行ファイル側で固定されており、Direct3D を使用する経路もない。
 
-> `Frame`（描画精度）が ED3 の `FRAME` に当たる速度・品質の調整だが、
-> `0`〜`2` が体感速度にどう効くかは実際に試して決める。
+> `Frame`（描画精度）は、ED3 の `FRAME` に相当する速度・品質の設定。
+> `0`〜`2` の各値が体感速度に与える影響は未確認。
 
-## 入力 — exe 自身が DirectInput と WinMM を直接呼ぶ
+## 入力（DirectInput / WinMM）
 
 ED4 のような入力ドライバ DLL（`DLLDV\DXIDev`）を持たず、`ED5_XP.EXE` 自身が import している。
 
@@ -118,9 +118,11 @@ DINPUT.dll    DirectInputCreateA                        ← DirectInput 5 (dwVer
 WINMM.dll     joyGetNumDevs, joyGetPosEx, joyGetDevCapsA ← Windows 3.1 時代のジョイスティック API
 ```
 
-**DirectInput はキーボード専用、ジョイスティックは WinMM 専用。** 逆アセンブルで確定。
+**キーボードは DirectInput、ジョイスティックは WinMM のみを使用する**（逆アセンブルで確認済み）。
 
-### 初期化の順序（`0x450660` 付近。`/LOG` 付きで起動すると同じ文言がログに出る）
+### 初期化シーケンス（`0x450660` 付近）
+
+`/LOG` を指定して起動すると、引用符内の文言がログに出力される。
 
 ```
 InitInput
@@ -141,7 +143,7 @@ InitJoyStick  0x42c0b0:
 ```
 
 `.rdata` には `GUID_SysMouse` / `GUID_Joystick` / `IID_IDirectInput2A` / `IID_IDirectInputDevice2A` も
-入っているが、**コードから参照されているのは `GUID_SysKeyboard` だけ。**
+入っているが、**コードから参照されているのは `GUID_SysKeyboard` のみ。**
 DirectInput でジョイスティックを列挙する経路は存在しない。
 
 ### ポーリング（`0x42c190`）
@@ -156,23 +158,23 @@ y < -64 → 上(0x01)   y > 64 → 下(0x02)
 dwButtons bit0 → 0x20    dwButtons bit1 → 0x40
 ```
 
-| 事実 | 帰結 |
+| 仕様 | 影響 |
 |---|---|
-| ジョイスティックは **WinMM の `joyGetPosEx`** でしか読まない | DirectInput / XInput の設定やシムは効かない。効くのは **WinMM 層**（joy.cpl の「優先デバイス」、`winmm.dll` の差し替え） |
-| **最初に `joyGetPosEx` が成功した ID** を使う。軸やボタンを持つかは見ない | 空の HID が先に見えると、そこに固定されて以後の入力は読まれない。ハンドヘルド端末で起きる（[直し方](../gamepad.md#2-rog-xbox-ally-などのハンドヘルド)） |
-| `JOY_RETURNPOV` を要求しない | **POV ハット（十字キー）は読まない。** X/Y 軸（左スティック）だけ |
-| ボタンは bit0 / bit1 のみ | **ボタン 1・2 しか使わない** |
-| 中央値は起動時の位置 | 起動時にスティックを倒していると以後ずれる |
-| `DirectInput` 設定はキーボード入力の方式だけを切り替える | OFF にすると `GetAsyncKeyState` 経路になる。**ジョイスティックには無関係** |
+| ジョイスティックは **WinMM の `joyGetPosEx`** のみで読み取る | DirectInput / XInput の設定やシムは影響しない。有効なのは **WinMM 層**への対処（joy.cpl の「優先デバイス」、`winmm.dll` の差し替え） |
+| **最初に `joyGetPosEx` が成功した ID** を使用する。軸やボタンの有無は確認しない | 入力を持たない HID が先に応答すると、そのデバイスに固定され、以後の入力は検出されない。ハンドヘルド端末で発生する（[対処手順](../../games/ed5/gamepad.md#2-ハンドヘルド端末の設定rog-xbox-ally-など)） |
+| `JOY_RETURNPOV` を要求しない | **POV ハット（十字キー）は非対応。** X/Y 軸（左スティック）のみ対応 |
+| ボタンは bit0 / bit1 のみ参照する | **ボタン 1・2 のみ対応** |
+| 中央値は起動時の位置 | 起動時にスティックが傾いていると、以後の判定に偏りが生じる |
+| `DirectInput` 設定はキーボードの入力方式のみを切り替える | OFF にすると `GetAsyncKeyState` 経路になる。**ジョイスティックには無関係** |
 | `Joystick` 設定はゲーム内メニューでも切り替わる（`0x41d3ce` 付近で 0x4d14d4 を書く） | レジストリ値と食い違っていてもゲーム内で ON にできる |
 
-**3 本のうち WinMM でジョイスティックを読むのは ED5 だけ。**
+**WinMM でジョイスティックを読み取るのは ED5 のみ。**
 
 ### デバッグログ
 
 コマンドライン引数に `/LOG` があると（`0x45046e` で `strstr`）、`ED5TXT.LOG` に初期化の各段階
-（`InitJoyStick` / `JoyStickNum = n` / `Direct Input OK` など）を書き出す。
-出力先はカレントディレクトリと見られるが未確認。`/SOUND_OFF` も同じ場所で解釈される。
+（`InitJoyStick` / `JoyStickNum = n` / `Direct Input OK` など）を出力する。
+出力先はカレントディレクトリとみられるが未確認。`/SOUND_OFF` も同じ場所で解釈される。
 
 ## セーブデータの保存先
 
@@ -181,8 +183,8 @@ dwButtons bit0 → 0x20    dwButtons bit1 → 0x40
 
 → **`%APPDATA%\FALCOM\ED5_XP`**（フォルダ**直下**に `ED5SD000.DAT` 形式で置かれる）
 
-ED3 / ED4 と違い、サブフォルダを作らない（[3 本の違い](README.md#3-本の違い)）。
+ED3 / ED4 と異なり、サブフォルダを作成しない（[タイトル間の差異](README.md#タイトル間の差異)）。
 
-**設定がレジストリにあるので、ED3 のような同期の除外指定は不要**（[スクリプトが書き込む設定](../save-sync.md#スクリプトが書き込む設定)）。
+**設定はレジストリに保存されるため、ED3 のような同期の除外指定は不要**（[`config.yaml` への追加内容](../save-sync.md#configyaml-への追加内容)）。
 スクリーンショットは `BMP\ED5_%02d-%02d-%02d-%02d-%02d.BMP` で、
-**ゲームフォルダ側**なので同期の対象外。
+**ゲームフォルダ**に保存されるため同期の対象外。
