@@ -79,8 +79,8 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1 -Game ed4 -GameDir "D:\Game
 
 | タイトル | 設定箇所 | 設定値 |
 |---|---|---|
-| **ED3** | ゲーム内「環境設定 → 画面描画」の `FRAME` | `8`（初期値）。**`4`** で 2 倍速（[詳細](analysis/ed3.md#frame進行速度)） |
-| **ED4** | `ED4_ENV.EXE` の「フレームレート」 | `x1` / `x2` / `x4` / `Fix`（[内部値](analysis/ed4.md#framerate-の分岐0x004a17ae-付近)） |
+| **ED3** | ゲーム内「環境設定 → 画面描画」の `FRAME` | `8`（初期値）。**`4`** で 2 倍速（[詳細](analysis/ed3.md#進行速度)） |
+| **ED4** | `ED4_ENV.EXE` の「フレームレート」 | `x1` / `x2` / `x4` / `Fix`（[内部値](analysis/ed4.md#進行速度)） |
 | **ED5** | `ED5_CFG.EXE` の「描画精度」 | `標準` / `少し粗い` / `粗い` |
 
 - ED4 / ED5 の各設定値における体感速度は未確認。実機で確認して選択する。

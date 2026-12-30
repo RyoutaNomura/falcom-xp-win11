@@ -1,8 +1,8 @@
 # `ED5_XP.EXE` の解析結果
 
 英雄伝説V「海の檻歌」。DEP・マニフェストなどの共通仕様は[タイトル間の差異と共通仕様](README.md)を参照。
-**ED3 と同じ方式（実行ファイル自身が `DDRAW.dll` を import）と、ED4 と同じ方式（設定はレジストリ）が混在する。**
-ED3 / ED4 のスクリプトは流用できない。
+**実行ファイル自身が `DDRAW.dll` を import し（ED3 と同じ）、設定はレジストリに保存する（ED4 と同じ）。**
+両方の方式が混在するため、ED3 / ED4 のスクリプトは流用できない。
 
 ## フォルダ構成
 
@@ -42,7 +42,9 @@ GDI32.dll     CreatePalette, SelectPalette, GetSystemPaletteEntries,
 | `DDRAW.dll` の呼び出し元は**実行ファイル自身** | 置換用の `ddraw.dll` はゲームフォルダの直下に配置する。ED4 のような `DLLDV\` の考慮は不要 |
 | `CreatePalette` / `SelectPalette` / `GetSystemPaletteEntries` を使う | **パレット（8bit）前提の描画。** 後述の `SetDisplayMode` の指定と一致する |
 
-## 画面モード（640x480 / 8bit 排他フルスクリーン固定）
+## 画面モード
+
+**640x480 (4:3) 固定 / 8bit。排他フルスクリーンのみ。**
 
 `DirectDrawCreate` のあと `QueryInterface` で `IID_IDirectDraw2`
 （`b3a6f3e0-2b43-11cf-a2de-00aa00b93356`）を取り、`0x0042a3d0` の初期化関数で:
@@ -74,13 +76,76 @@ SetDisplayMode(640, 480,  8, 0, 0)
 `ED5_CFG.EXE` のダイアログにもスクリーンモードの項目はない。
 → **ゲーム側にウィンドウモードはない。** ウィンドウ表示は cnc-ddraw で実現する。
 
-## 設定の保存先（レジストリ）
+## 入力
+
+ED4 のような入力ドライバ DLL（`DLLDV\DXIDev`）を持たず、`ED5_XP.EXE` 自身が import している。
+
+```
+DINPUT.dll    DirectInputCreateA                        ← DirectInput 5 (dwVersion = 0x0500)。dinput8 ではない
+WINMM.dll     joyGetNumDevs, joyGetPosEx, joyGetDevCapsA ← Windows 3.1 時代のジョイスティック API
+```
+
+**キーボードは DirectInput、ジョイスティックは WinMM のみを使用する**（逆アセンブルで確認済み）。
+
+### 初期化シーケンス
+
+`0x450660` 付近で処理する。`/LOG` を指定して起動すると、引用符内の文言がログに出力される。
+
+```
+InitInput
+  DirectInput (0x4d14d0) == 0  →  "DirectInput Disable"
+  else  0x42b8d0:
+    DirectInputCreateA(hInst, 0x500, &lpDI, NULL)          ; 0x49f9a8 の thunk 経由
+    lpDI->CreateDevice(GUID_SysKeyboard, &dev, NULL)       ; GUID_SysKeyboard (0x4ac708) しか参照しない
+    dev->SetDataFormat(...)                                 ; c_dfDIKeyboard 相当
+    dev->SetCooperativeLevel(hwnd, 6)                       ; DISCL_NONEXCLUSIVE | DISCL_FOREGROUND
+    dev->Acquire()                                          → "Direct Input OK"
+InitJoyStick  0x42c0b0:
+  n = joyGetNumDevs()                                       → "JoyStickNum = n"
+  for id in 0..n-1:
+      if joyGetPosEx(id, {dwSize=0x34, dwFlags=0x8ff}) == JOYERR_NOERROR: break   ; 最初に成功した 1 台
+  使う ID → 0x4d6918。初期化時の dwXpos / dwYpos を中央値として保存 (0x4d6928 / 0x4d692c)
+  joyGetDevCapsA(id, &caps, 0x194)  → wXmax-wXmin, wYmax-wYmin を保存 (0x4d6948 / 0x4d694c)
+  成功なら 0x4d68f1 = 1
+```
+
+`.rdata` には `GUID_SysMouse` / `GUID_Joystick` / `IID_IDirectInput2A` / `IID_IDirectInputDevice2A` も
+入っているが、**コードから参照されているのは `GUID_SysKeyboard` のみ。**
+DirectInput でジョイスティックを列挙する経路は存在しない。
+
+### ポーリング
+
+`0x42c190` の関数で処理する。
+
+```
+Joystick 設定 (0x4d14d4) == 0 or 初期化失敗 (0x4d68f1 == 0)  →  入力なし
+joyGetPosEx(id, {dwFlags = 0x883})       ; JOY_RETURNX | JOY_RETURNY | JOY_RETURNBUTTONS | JOY_USEDEADZONE
+x = ((dwXpos - 中央X) << 8) / Xレンジ     ; -128..128 相当
+y = 同様
+x < -64 → 左(0x04)   x > 64 → 右(0x08)
+y < -64 → 上(0x01)   y > 64 → 下(0x02)
+dwButtons bit0 → 0x20    dwButtons bit1 → 0x40
+```
+
+| 仕様 | 影響 |
+|---|---|
+| ジョイスティックは **WinMM の `joyGetPosEx`** のみで読み取る | DirectInput / XInput の設定やシムは影響しない。有効なのは **WinMM 層**への対処（joy.cpl の「優先デバイス」、`winmm.dll` の差し替え） |
+| **最初に `joyGetPosEx` が成功した ID** を使用する。軸やボタンの有無は確認しない | 入力を持たない HID が先に応答すると、そのデバイスに固定され、以後の入力は検出されない。ハンドヘルド端末で発生する（[対処手順](../../games/ed5/gamepad.md#2-ハンドヘルド端末の設定rog-xbox-ally-など)） |
+| `JOY_RETURNPOV` を要求しない | **POV ハット（十字キー）は非対応。** X/Y 軸（左スティック）のみ対応 |
+| ボタンは bit0 / bit1 のみ参照する | **ボタン 1・2 のみ対応** |
+| 中央値は起動時の位置 | 起動時にスティックが傾いていると、以後の判定に偏りが生じる |
+| `DirectInput` 設定はキーボードの入力方式のみを切り替える | OFF にすると `GetAsyncKeyState` 経路になる。**ジョイスティックには無関係** |
+| `Joystick` 設定はゲーム内メニューでも切り替わる（`0x41d3ce` 付近で 0x4d14d4 を書く） | レジストリ値と食い違っていてもゲーム内で ON にできる |
+
+**WinMM でジョイスティックを読み取るのは ED5 のみ。**
+
+## 設定の保存先
 
 **`HKEY_CURRENT_USER\SOFTWARE\FALCOM\ED5_XP`**
 
 `ED5_CFG.EXE` の設定テーブル（`0x00409110` 以降）から取得した値名・選択肢・既定値:
 
-| 値名 | 型 | ダイアログ上の項目 | 値 | 既定 |
+| 値名 | 型 | 項目 | 値 | 既定 |
 |---|---|---|---|---|
 | `DirectSound` | DWORD | DirectSound | `1`=ON / `0`=OFF | `1` |
 | `SE` | DWORD | 効果音 | `1`=ON / `0`=OFF | `1` |
@@ -106,75 +171,20 @@ SendDlgItemMessage(id2, BM_SETCHECK, (value == 0))
 **`ScreenMode` と `EnableDirect3D` は存在しない。**
 画面モードは実行ファイル側で固定されており、Direct3D を使用する経路もない。
 
-> `Frame`（描画精度）は、ED3 の `FRAME` に相当する速度・品質の設定。
-> `0`〜`2` の各値が体感速度に与える影響は未確認。
+**設定はレジストリに保存され、セーブデータのフォルダには含まれない。**
+→ セーブ同期での除外指定は不要（[`config.yaml` への追加内容](../save-sync.md#configyaml-への追加内容)）。
 
-## 入力（DirectInput / WinMM）
+## 進行速度
 
-ED4 のような入力ドライバ DLL（`DLLDV\DXIDev`）を持たず、`ED5_XP.EXE` 自身が import している。
+設定項目は `Frame`。`ED5_CFG.EXE` の「描画精度」の値で、ED3 の `FRAME` に相当する速度・品質の設定。
 
-```
-DINPUT.dll    DirectInputCreateA                        ← DirectInput 5 (dwVersion = 0x0500)。dinput8 ではない
-WINMM.dll     joyGetNumDevs, joyGetPosEx, joyGetDevCapsA ← Windows 3.1 時代のジョイスティック API
-```
-
-**キーボードは DirectInput、ジョイスティックは WinMM のみを使用する**（逆アセンブルで確認済み）。
-
-### 初期化シーケンス（`0x450660` 付近）
-
-`/LOG` を指定して起動すると、引用符内の文言がログに出力される。
-
-```
-InitInput
-  DirectInput (0x4d14d0) == 0  →  "DirectInput Disable"
-  else  0x42b8d0:
-    DirectInputCreateA(hInst, 0x500, &lpDI, NULL)          ; 0x49f9a8 の thunk 経由
-    lpDI->CreateDevice(GUID_SysKeyboard, &dev, NULL)       ; GUID_SysKeyboard (0x4ac708) しか参照しない
-    dev->SetDataFormat(...)                                 ; c_dfDIKeyboard 相当
-    dev->SetCooperativeLevel(hwnd, 6)                       ; DISCL_NONEXCLUSIVE | DISCL_FOREGROUND
-    dev->Acquire()                                          → "Direct Input OK"
-InitJoyStick  0x42c0b0:
-  n = joyGetNumDevs()                                       → "JoyStickNum = n"
-  for id in 0..n-1:
-      if joyGetPosEx(id, {dwSize=0x34, dwFlags=0x8ff}) == JOYERR_NOERROR: break   ; 最初に成功した 1 台
-  使う ID → 0x4d6918。初期化時の dwXpos / dwYpos を中央値として保存 (0x4d6928 / 0x4d692c)
-  joyGetDevCapsA(id, &caps, 0x194)  → wXmax-wXmin, wYmax-wYmin を保存 (0x4d6948 / 0x4d694c)
-  成功なら 0x4d68f1 = 1
-```
-
-`.rdata` には `GUID_SysMouse` / `GUID_Joystick` / `IID_IDirectInput2A` / `IID_IDirectInputDevice2A` も
-入っているが、**コードから参照されているのは `GUID_SysKeyboard` のみ。**
-DirectInput でジョイスティックを列挙する経路は存在しない。
-
-### ポーリング（`0x42c190`）
-
-```
-Joystick 設定 (0x4d14d4) == 0 or 初期化失敗 (0x4d68f1 == 0)  →  入力なし
-joyGetPosEx(id, {dwFlags = 0x883})       ; JOY_RETURNX | JOY_RETURNY | JOY_RETURNBUTTONS | JOY_USEDEADZONE
-x = ((dwXpos - 中央X) << 8) / Xレンジ     ; -128..128 相当
-y = 同様
-x < -64 → 左(0x04)   x > 64 → 右(0x08)
-y < -64 → 上(0x01)   y > 64 → 下(0x02)
-dwButtons bit0 → 0x20    dwButtons bit1 → 0x40
-```
-
-| 仕様 | 影響 |
+| `Frame` | 描画精度 |
 |---|---|
-| ジョイスティックは **WinMM の `joyGetPosEx`** のみで読み取る | DirectInput / XInput の設定やシムは影響しない。有効なのは **WinMM 層**への対処（joy.cpl の「優先デバイス」、`winmm.dll` の差し替え） |
-| **最初に `joyGetPosEx` が成功した ID** を使用する。軸やボタンの有無は確認しない | 入力を持たない HID が先に応答すると、そのデバイスに固定され、以後の入力は検出されない。ハンドヘルド端末で発生する（[対処手順](../../games/ed5/gamepad.md#2-ハンドヘルド端末の設定rog-xbox-ally-など)） |
-| `JOY_RETURNPOV` を要求しない | **POV ハット（十字キー）は非対応。** X/Y 軸（左スティック）のみ対応 |
-| ボタンは bit0 / bit1 のみ参照する | **ボタン 1・2 のみ対応** |
-| 中央値は起動時の位置 | 起動時にスティックが傾いていると、以後の判定に偏りが生じる |
-| `DirectInput` 設定はキーボードの入力方式のみを切り替える | OFF にすると `GetAsyncKeyState` 経路になる。**ジョイスティックには無関係** |
-| `Joystick` 設定はゲーム内メニューでも切り替わる（`0x41d3ce` 付近で 0x4d14d4 を書く） | レジストリ値と食い違っていてもゲーム内で ON にできる |
+| `0`（既定） | 標準 |
+| `1` | 少し粗い |
+| `2` | 粗い |
 
-**WinMM でジョイスティックを読み取るのは ED5 のみ。**
-
-### デバッグログ
-
-コマンドライン引数に `/LOG` があると（`0x45046e` で `strstr`）、`ED5TXT.LOG` に初期化の各段階
-（`InitJoyStick` / `JoyStickNum = n` / `Direct Input OK` など）を出力する。
-出力先はカレントディレクトリとみられるが未確認。`/SOUND_OFF` も同じ場所で解釈される。
+> `0`〜`2` の各値が体感速度に与える影響は未確認。
 
 ## セーブデータの保存先
 
@@ -185,6 +195,11 @@ dwButtons bit0 → 0x20    dwButtons bit1 → 0x40
 
 ED3 / ED4 と異なり、サブフォルダを作成しない（[タイトル間の差異](README.md#タイトル間の差異)）。
 
-**設定はレジストリに保存されるため、ED3 のような同期の除外指定は不要**（[`config.yaml` への追加内容](../save-sync.md#configyaml-への追加内容)）。
 スクリーンショットは `BMP\ED5_%02d-%02d-%02d-%02d-%02d.BMP` で、
 **ゲームフォルダ**に保存されるため同期の対象外。
+
+## デバッグログ
+
+コマンドライン引数に `/LOG` があると（`0x45046e` で `strstr`）、`ED5TXT.LOG` に初期化の各段階
+（`InitJoyStick` / `JoyStickNum = n` / `Direct Input OK` など）を出力する。
+出力先はカレントディレクトリとみられるが未確認。`/SOUND_OFF` も同じ場所で解釈される。

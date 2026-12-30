@@ -90,7 +90,7 @@ Playnite / ludusavi / スクリプトの設定変更は不要。Armoury Crate �
 |---|---|
 | **ED3** | 実行ファイル自身による DirectInput とみられる（[ED3 の入力](../../docs/analysis/ed3.md#入力)） |
 | **ED4** | `DLLDV\DXIDev`（DirectInput を使用するドライバ DLL） |
-| **ED5** | **WinMM の `joyGetPosEx` のみ。** DirectInput はキーボード専用（[ED5 の入力](../../docs/analysis/ed5.md#入力directinput--winmm)） |
+| **ED5** | **WinMM の `joyGetPosEx` のみ。** DirectInput はキーボード専用（[ED5 の入力](../../docs/analysis/ed5.md#入力)） |
 
 ED5 は、接続されているデバイスを ID 0 から順に照会し、**最初に応答した 1 台**のみを使用する。
 軸やボタンの有無は確認しない。Ally では同名のデバイスが 2 台存在し、入力を持たないインターフェースが
@@ -131,7 +131,7 @@ Armoury Crate のゲームパッドモードは、Windows に対する内蔵パ�
 - 手順 3 で上下左右とボタン 1・2 を検出した
 
 `0` に変更された原因は未確認。ゲーム内の環境設定で「ジョイスティック」が OFF のまま保存されたと推測される
-（ED5 は[ゲーム内のメニューでもこの値を切り替える](../../docs/analysis/ed5.md#ポーリング0x42c190)）。
+（ED5 は[ゲーム内のメニューでもこの値を切り替える](../../docs/analysis/ed5.md#ポーリング)）。
 ludusavi の登録は `registry: []` のため、セーブ同期による変更ではない。
 
 Steam（Xbox 拡張機能ドライバー入り）、Armoury Crate、`XBOX Synthetic Gamepad Bus` が存在する環境だが、

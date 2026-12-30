@@ -70,7 +70,7 @@ ED3 / ED5 では、実行ファイル自身が `DDRAW.dll` を呼び出す。
 
 **ED5 では事実上の必須条件。** ED5 が要求する 8bit (256色) の画面モードは、
 Windows 8 以降のデスクトップに存在しない
-（[ED5 の画面モード](analysis/ed5.md#画面モード640x480--8bit-排他フルスクリーン固定)）。
+（[ED5 の画面モード](analysis/ed5.md#画面モード)）。
 
 > `cnc-ddraw config.exe` での設定変更は推奨しない。保存時に `ddraw.ini` が書き換えられ、
 > スクリプトが生成するプロファイルと内容が一致しなくなる。
@@ -210,7 +210,7 @@ cnc-ddraw の一般的な案内は「ゲーム側をフルスクリーンにす�
 | `1` | `Full555` / `Full565` | 排他モード取得 + 画面モードを 640x480x16 に変更 + ページフリップ。`16BITCOLOR` と cnc-ddraw のエミュレーションが重複すると失敗する |
 | **`0`** | `Win555` / `Win565` | **ウィンドウ描画のみ。cnc-ddraw で処理できる** |
 
-（[`ScreenMode` の分岐](analysis/ed4.md#screenmode-の分岐0x00491670)）
+（[`ScreenMode` の分岐](analysis/ed4.md#screenmode-の分岐)）
 
 **`ScreenMode=0` でも、フルスクリーン表示は可能。** 実際の表示モードはゲーム側の画面モードとは独立しており、
 `ddraw.ini` で決まる。描画を行う `Win565.dll` が読み込む `DDRAW.dll` も cnc-ddraw であるため。
@@ -224,7 +224,7 @@ cnc-ddraw の一般的な案内は「ゲーム側をフルスクリーンにす�
 **`0`（OFF）を設定する。** cnc-ddraw が実装するのは DirectDraw のみで、Direct3D には対応しない。
 ON の場合、描画が cnc-ddraw を経由しない。
 
-その他の値は [ED4 の設定一覧](analysis/ed4.md#設定の保存先レジストリ)。
+その他の値は [ED4 の設定一覧](analysis/ed4.md#設定の保存先)。
 
 ### ED5: `Surface`
 
@@ -234,7 +234,7 @@ ON の場合、描画が cnc-ddraw を経由しない。
 排他フルスクリーンを要求するため、ウィンドウ表示は cnc-ddraw の設定
 （`nonexclusive=true` + `windowed=true`）のみで実現する。
 
-その他の値は [ED5 の設定一覧](analysis/ed5.md#設定の保存先レジストリ)。
+その他の値は [ED5 の設定一覧](analysis/ed5.md#設定の保存先)。
 
 ## 参考資料
 
