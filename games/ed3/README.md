@@ -8,8 +8,8 @@
 | セーブデータ | `%APPDATA%\FALCOM\ED3_XP\SAVEDATA` |
 
 何をどう設定するかは [../../docs/setup.md](../../docs/setup.md)、その根拠は
-[../../docs/analysis.md](../../docs/analysis.md)。困ったときは
-[症状別の確認手順](../../docs/setup.md#6-症状別の確認手順)。
+[../../docs/analysis/ed3.md](../../docs/analysis/ed3.md)。困ったときは
+[症状別の確認手順](../../docs/troubleshooting.md)。
 
 ```powershell
 # 現状が意図どおりか確認するだけ（何も変更しない）
@@ -57,4 +57,4 @@ Playnite の登録内容表示 → 検証。
 
 > ⚠️ `toggledPaths` は**絶対パスで書く必要があり、端末ごとに値が違う**。
 > **もう一方の端末でも必ずこのスクリプトを実行すること**
-> （[docs/setup.md 5.3](../../docs/setup.md#53-ludusavi-の設定)）。
+> （[docs/save-sync.md 3](../../docs/save-sync.md#3-ludusavi-の設定)）。

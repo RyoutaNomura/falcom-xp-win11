@@ -17,7 +17,7 @@
 **変換はスクリプトの出口だけで行う。** リポジトリ上のテンプレートは UTF-8 のままにし、
 `Write-Ansi` が書き出すときに CP932 + CRLF へ落とす。
 
-[`.gitattributes`](../.gitattributes) と [`.editorconfig`](../.editorconfig) で機械的に守らせている。
+[`.gitattributes`](.gitattributes) と [`.editorconfig`](.editorconfig) で機械的に守らせている。
 
 **ファイル名は ASCII。** 日本語ファイル名は GitHub の URL がパーセントエンコードになって
 リンクが読めず、CP932 を経由するツールで壊れる（拡張子ごと消えることがある）。
@@ -80,7 +80,7 @@ ludusavi の `config.yaml` には `backup:` と `restore:` に**同名のキー*
 
 ただし**設定の中身まで対称ではない。** ED5 は ED3 型（exe 自身が `DDRAW.dll` を import）と
 ED4 型（設定はレジストリ）の混在で、色深度も画面モードの持ち方も違う
-（[analysis.md 1.4](analysis.md#14-ed5_xpexe)）。**コピーしてタイトル名だけ差し替えない。**
+（[analysis/ed5](docs/analysis/ed5.md)）。**コピーしてタイトル名だけ差し替えない。**
 
 ---
 

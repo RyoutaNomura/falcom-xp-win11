@@ -65,7 +65,7 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1
   ludusavi に登録し、Playnite から起動するだけで復元とバックアップが回るようにする。
 
 設定した値とその根拠は [docs/setup.md](docs/setup.md)、
-その元になった実行ファイルの解析結果は [docs/analysis.md](docs/analysis.md)。
+その元になった実行ファイルの解析結果は [docs/analysis/](docs/analysis/README.md)。
 
 ---
 
@@ -75,17 +75,20 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1
 
 | | 内容 |
 |---|---|
-| [docs/analysis.md](docs/analysis.md) | **実行ファイルの解析結果（事実）。** PE ヘッダ・インポート・リソース・逆アセンブルから読んだ仕様 |
-| [docs/setup.md](docs/setup.md) | **必要な作業・設定。** 各項目に analysis のどの事実が根拠かを付けてある。セーブ同期と症状別の確認手順もここ |
-| [docs/conventions.md](docs/conventions.md) | スクリプトを触るときの規約（文字コード・設計原則・公開前チェック） |
+| [docs/analysis/](docs/analysis/README.md) | **実行ファイルの解析結果（事実）。** PE ヘッダ・インポート・リソース・逆アセンブルから読んだ仕様 |
+| [docs/setup.md](docs/setup.md) | **必要な作業・設定。** 各項目に analysis のどの事実が根拠かを付けてある |
+| [docs/save-sync.md](docs/save-sync.md) | ludusavi と Playnite によるセーブデータ同期 |
+| [docs/gamepad.md](docs/gamepad.md) | ゲームパッドが効かないときの確認と、ハンドヘルドでの設定 |
+| [docs/troubleshooting.md](docs/troubleshooting.md) | 症状別の確認手順 |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | スクリプトを触るときの規約（文字コード・設計原則・公開前チェック） |
 | [games/ed3/README.md](games/ed3/README.md) / [games/ed4/README.md](games/ed4/README.md) / [games/ed5/README.md](games/ed5/README.md) | 各スクリプトのパラメータ一覧 |
 
 **事実は `docs/` にだけ書く。** この README と各 README はリンクに徹する。
 
-- 動かない → [docs/setup.md の「症状別の確認手順」](docs/setup.md#6-症状別の確認手順)
-- ハンドヘルド（ROG Xbox Ally）でパッドが効かない → [docs/setup.md 7.3](docs/setup.md#73-ゲームパッド--rog-xbox-ally-などのハンドヘルド)
+- 動かない → [docs/troubleshooting.md](docs/troubleshooting.md)
+- パッドが効かない（ROG Xbox Ally などのハンドヘルドも） → [docs/gamepad.md](docs/gamepad.md)
 - なぜこの設定なのか → [docs/setup.md](docs/setup.md) → 根拠のリンク先（analysis）
-- スクリプトをいじりたい → [docs/conventions.md](docs/conventions.md)
+- スクリプトをいじりたい → [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ---
 

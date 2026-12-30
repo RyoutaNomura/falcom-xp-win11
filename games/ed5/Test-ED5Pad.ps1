@@ -5,7 +5,7 @@
 .DESCRIPTION
   ED5_XP.EXE がパッドを選ぶ処理を、そのまま再現して表示する。
   ED5 はパッドを WinMM の joyGetPosEx だけで読み、起動時に
-  ID 0 から順に試して最初に応答した 1 台に固定する（docs/analysis.md 1.4）。
+  ID 0 から順に試して最初に応答した 1 台に固定する（docs/analysis/ed5.md）。
 
   1. レジストリの Joystick / DirectInput の値と、キーの最終更新時刻
   2. WinMM から見えるジョイスティックと、ED5 が選ぶ装置

@@ -11,11 +11,13 @@
  常駐プロセスなし。管理者権限なし。互換モードなし。ランチャーなし。
 
  このスクリプトが「なぜそうしているか」は docs/ にある。ここには書かない。
-   docs/analysis.md     ED4_XP.EXE を解析して確認した事実
-   docs/setup.md        必要な作業・設定 / セーブ同期 / 症状別の確認手順
-   docs/conventions.md  スクリプトを触るときの規約
+   docs/analysis/ed4.md     ED4_XP.EXE を解析して確認した事実
+   docs/setup.md            必要な作業・設定
+   docs/save-sync.md        セーブ同期
+   docs/troubleshooting.md  症状別の確認手順
+   CONTRIBUTING.md          スクリプトを触るときの規約
 
- 設計上の原則（docs/conventions.md）:
+ 設計上の原則（CONTRIBUTING.md）:
    1. ゲーム本体のファイルには一切触れない
    2. 動いている設定を黙って上書きしない。変更はパラメータで明示的に
       要求されたときだけ行う
@@ -848,7 +850,7 @@ Write-Host @"
        スクリーンモード : ウィンドウ    ← ED4 はこちらで起動する。既定では触らない
        Direct3D         : OFF          ← このスクリプトで設定済み
        サーフェイス     : 描画が崩れる場合は「システム」を試す
-       フレームレート   : 進行速度が変わる（docs/setup.md 7.2）
+       フレームレート   : 進行速度が変わる（docs/setup.md 5）
   2. $ExeName を直接起動して、$AspectRatio で映ることを確認する
   3. 一度セーブして %APPDATA%\FALCOM\$ExeBase\SaveData ができたことを確認する
   4. Playnite に上記のプレイアクションで登録し、Playnite から起動する
@@ -860,7 +862,7 @@ Write-Host @"
 
   うまく動かないとき
   ------------------
-    docs/setup.md に症状別の切り分け手順がある。
+    docs/troubleshooting.md に症状別の切り分け手順がある。
 
   元に戻すには
   ------------

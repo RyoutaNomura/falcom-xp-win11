@@ -11,18 +11,20 @@
  常駐プロセスなし。管理者権限なし。互換モードなし。ランチャーなし。
 
  このスクリプトが「なぜそうしているか」は docs/ にある。ここには書かない。
-   docs/analysis.md     ED5_XP.EXE を解析して確認した事実
-   docs/setup.md        必要な作業・設定 / セーブ同期 / 症状別の確認手順
-   docs/conventions.md  スクリプトを触るときの規約
+   docs/analysis/ed5.md     ED5_XP.EXE を解析して確認した事実
+   docs/setup.md            必要な作業・設定
+   docs/save-sync.md        セーブ同期
+   docs/troubleshooting.md  症状別の確認手順
+   CONTRIBUTING.md          スクリプトを触るときの規約
 
- ED3 / ED4 との違い（docs/analysis.md 1.4）:
+ ED3 / ED4 との違い（docs/analysis/ed5.md）:
    - ED3 と同じく exe 自身が DDRAW.dll を import する。DLLDV\ は無い
    - 描画は 640x480 の 8bit (256色) 排他フルスクリーン固定。
      ゲーム側にウィンドウモードの設定は無い → 16BITCOLOR は不要
    - 設定は ED4 と同じくレジストリ。ただし Direct3D / ScreenMode の値は無い
    - セーブは %APPDATA%\FALCOM\ED5_XP 直下（SaveData のようなサブフォルダ無し）
 
- 設計上の原則（docs/conventions.md）:
+ 設計上の原則（CONTRIBUTING.md）:
    1. ゲーム本体のファイルには一切触れない
    2. 動いている設定を黙って上書きしない。変更はパラメータで明示的に
       要求されたときだけ行う
@@ -591,7 +593,7 @@ if ($layerValue -match 'WINXPSP3') {
 Write-Host ''
 Write-Info ("ゲーム設定キー: " + ($gameKey -replace '^HKCU:', 'HKCU'))
 
-# ED5_CFG.EXE のテーブルから読んだ値名（docs/analysis.md 1.4）
+# ED5_CFG.EXE のテーブルから読んだ値名（docs/analysis/ed5.md）
 $known = @(
     'BGM','BgmVolume','SEVolume','SE','Joystick',
     'DirectInput','DirectSound','Flip','Surface','Frame'
@@ -864,7 +866,7 @@ Write-Host @"
        BGM             : WAVE（WAVEDVD\ の WAV を鳴らす）/ MIDI / なし
        VRAM            : 描画が崩れる場合は「メイン」を試す（-GameSurface main）
        描画速度固定    : 自動 / 同期
-       描画精度        : 標準 / 少し粗い / 粗い（進行速度が変わる。docs/setup.md 7.2）
+       描画精度        : 標準 / 少し粗い / 粗い（進行速度が変わる。docs/setup.md 5）
      画面モードの設定は存在しない（exe 側で排他フルスクリーン固定）。
      ウィンドウ表示は cnc-ddraw 側で作る。
   2. $ExeName を直接起動して、$AspectRatio で映ることを確認する
@@ -878,7 +880,7 @@ Write-Host @"
 
   うまく動かないとき
   ------------------
-    docs/setup.md に症状別の切り分け手順がある。
+    docs/troubleshooting.md に症状別の切り分け手順がある。
     「DirectDraw Init FAILED」が出るなら ddraw.dll が読まれていない。
 
   元に戻すには

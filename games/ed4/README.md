@@ -8,8 +8,8 @@
 | セーブデータ | `%APPDATA%\FALCOM\ED4_XP\SaveData` |
 
 何をどう設定するかは [../../docs/setup.md](../../docs/setup.md)、その根拠は
-[../../docs/analysis.md](../../docs/analysis.md)。困ったときは
-[症状別の確認手順](../../docs/setup.md#6-症状別の確認手順)。
+[../../docs/analysis/ed4.md](../../docs/analysis/ed4.md)。困ったときは
+[症状別の確認手順](../../docs/troubleshooting.md)。
 
 ```powershell
 # 現状が意図どおりか確認するだけ（何も変更しない）

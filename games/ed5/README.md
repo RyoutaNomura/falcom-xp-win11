@@ -8,10 +8,10 @@
 | セーブデータ | `%APPDATA%\FALCOM\ED5_XP`（**直下**。`SaveData` のようなサブフォルダは無い） |
 
 何をどう設定するかは [../../docs/setup.md](../../docs/setup.md)、その根拠は
-[../../docs/analysis.md](../../docs/analysis.md)。困ったときは
-[症状別の確認手順](../../docs/setup.md#6-症状別の確認手順)。
+[../../docs/analysis/ed5.md](../../docs/analysis/ed5.md)。困ったときは
+[症状別の確認手順](../../docs/troubleshooting.md)。
 ROG Xbox Ally などのハンドヘルドで**ゲームパッドだけ効かない**ときは
-[setup.md 7.3](../../docs/setup.md#73-ゲームパッド--rog-xbox-ally-などのハンドヘルド)（Armoury Crate のゲームプロファイルで直る）。
+[docs/gamepad.md](../../docs/gamepad.md)（Armoury Crate のゲームプロファイルで直る）。
 
 ```powershell
 # 現状が意図どおりか確認するだけ（何も変更しない）
@@ -68,7 +68,7 @@ powershell -ExecutionPolicy Bypass -File .\Setup-ED5.ps1
 
 > **ゲーム側に画面モードの設定は無い。** `ED5_CFG.EXE` にもフルスクリーン／ウィンドウの
 > 選択肢が無く、`ED5_XP.EXE` は常に排他フルスクリーンを取りにいく
-> （[docs/analysis.md 1.4](../../docs/analysis.md#14-ed5_xpexe)）。
+> （[docs/analysis/ed5.md](../../docs/analysis/ed5.md)）。
 > ウィンドウ表示は cnc-ddraw 側（`nonexclusive=true`）で作る。
 
 > **`16BITCOLOR` を当てないこと。** ED5 が要求するのは 8bit で、16bit 前提なのは
