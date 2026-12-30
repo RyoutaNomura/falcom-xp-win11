@@ -7,54 +7,61 @@
 | 設定ファイル | `%APPDATA%\FALCOM\ED3_XP\SAVEDATA\ED3_CFG.INI` |
 | セーブデータ | `%APPDATA%\FALCOM\ED3_XP\SAVEDATA` |
 
-何をどう設定するかは [../../docs/setup.md](../../docs/setup.md)、その根拠は
-[../../docs/analysis.md](../../docs/analysis.md)。困ったときは
-[症状別の確認手順](../../docs/setup.md#6-症状別の確認手順)。
+## 関連ドキュメント
+
+| ドキュメント | 内容 |
+|---|---|
+| [セットアップ手順](../../docs/setup.md) | 導入、動作確認、アンインストール |
+| [設定リファレンス](../../docs/settings.md) | 変更対象、設定項目、設定値の根拠 |
+| [セーブデータの同期](../../docs/save-sync.md) | 端末間同期の構成と設定手順 |
+| [トラブルシューティング](../../docs/troubleshooting.md) | 症状別の確認項目と対処 |
+| [解析結果](../../docs/analysis/ed3.md) | 実行ファイルの内部仕様 |
+
+## 実行方法
 
 ```powershell
-# 現状が意図どおりか確認するだけ（何も変更しない）
+# 現在の設定を検証する（変更なし）
 powershell -ExecutionPolicy Bypass -File .\Setup-ED3.ps1 -VerifyOnly
 
-# やろうとしている事だけ表示（何も変更しない）
+# 変更内容を表示する（変更なし）
 powershell -ExecutionPolicy Bypass -File .\Setup-ED3.ps1 -WhatIfOnly
 
-# 実行
+# セットアップを実行する
 powershell -ExecutionPolicy Bypass -File .\Setup-ED3.ps1
 ```
 
-このフォルダを丸ごとコピーすれば単体で動く（`ddraw\*.ini.tmpl` を参照するため
-`.ps1` 1つだけでは動かない）。
+このフォルダは単体で動作する。`ddraw\*.ini.tmpl` を参照するため、コピーする場合はフォルダ全体を対象とする。
 
 ## パラメータ
 
-| パラメータ | 既定 | 意味 |
+| パラメータ | 既定値 | 説明 |
 |---|---|---|
 | `-GameDir` / `-ExeName` | `C:\FALCOM\ED3_XP` / `ED3_WIN.EXE` | インストール先 |
-| `-GameName` | `英雄伝説III 白き魔女` | ludusavi / Playnite 上の名前。**両者で1文字も違わないこと** |
-| `-SaveRelPath` | `FALCOM/ED3_XP/SAVEDATA` | セーブデータの位置（`<winAppData>` 起点） |
+| `-GameName` | `英雄伝説III 白き魔女` | ludusavi / Playnite 上の名前。**両者で完全に一致させること** |
+| `-SaveRelPath` | `FALCOM/ED3_XP/SAVEDATA` | セーブデータの保存先（`<winAppData>` 起点） |
 | `-ExcludeFile` | `ED3_CFG.INI` | セーブ同期から除外する設定ファイル |
-| `-Mode` | `window` | 初期状態でどちらのプロファイルを `ddraw.ini` にするか |
-| `-AspectRatio` | `4:3` | 空にすると `aspect_ratio` を書かない |
-| `-WindowWidth` / `-WindowHeight` | 1440 / 1080 | 作業領域に収まらなければ自動で縮小 |
-| `-NoAutoFit` | off | その自動縮小を無効化 |
-| `-WindowBorder` / `-WindowResizable` | `$true` | ウィンドウの枠とリサイズ可否 |
-| `-Renderer` | 空 (auto) | `gdi` / `opengl` / `direct3d9` など |
-| `-CompatLayer` | `~ HIGHDPIAWARE` | 互換性レイヤー。**`WINXPSP3` は入れない** |
-| `-KeepCompat` | off | 既存の互換性レイヤーを正として書き換えない |
-| `-KeepExistingProfiles` | off | 既存の ini を上書きしない |
-| `-CncSourceDir` | （なし） | 既に cnc-ddraw があるフォルダから流用する（既定は GitHub から取得） |
-| `-ZipPath` / `-SkipDownload` | — | 手元の zip を使う / ダウンロードしない |
-| `-VerifyOnly` | off | **何も変更せず、現状が意図どおりかだけ確認する** |
-| `-WhatIfOnly` | off | 何も変更せず、やろうとしている事だけ表示 |
+| `-Mode` | `window` | `ddraw.ini` に適用するプロファイル（`window` / `fullscreen`） |
+| `-AspectRatio` | `4:3` | 空の場合、`aspect_ratio` を出力しない |
+| `-WindowWidth` / `-WindowHeight` | 1440 / 1080 | ウィンドウサイズ。作業領域に収まらない場合は自動で縮小する |
+| `-NoAutoFit` | off | ウィンドウサイズの自動縮小を無効にする |
+| `-WindowBorder` / `-WindowResizable` | `$true` | ウィンドウの枠の有無とサイズ変更の可否 |
+| `-Renderer` | 空 (auto) | 描画方式。`gdi` / `opengl` / `direct3d9` など |
+| `-CompatLayer` | `~ HIGHDPIAWARE` | 互換性レイヤー。**`WINXPSP3` は設定しない** |
+| `-KeepCompat` | off | 既存の互換性レイヤーを維持する |
+| `-KeepExistingProfiles` | off | 既存の ini を維持する |
+| `-CncSourceDir` | （なし） | cnc-ddraw の取得元フォルダ（未指定の場合は GitHub から取得） |
+| `-ZipPath` / `-SkipDownload` | — | ローカルの zip を使用する / ダウンロードを行わない |
+| `-VerifyOnly` | off | **設定を変更せず、現在値と期待値の差分を検証する** |
+| `-WhatIfOnly` | off | 設定を変更せず、変更内容のみを表示する |
 
-## 処理の順序
+## 処理フロー
 
 前提確認 → cnc-ddraw 配置 → ddraw プロファイル生成 → 互換性レイヤー →
 ludusavi（`customGames` 追加 + `ED3_CFG.INI` を `toggledPaths` で除外）→
 Playnite の登録内容表示 → 検証。
 
-ゲーム内の設定（`ED3_CFG.INI`）には触らない。
+ゲーム内の設定（`ED3_CFG.INI`）は変更しない。
 
-> ⚠️ `toggledPaths` は**絶対パスで書く必要があり、端末ごとに値が違う**。
-> **もう一方の端末でも必ずこのスクリプトを実行すること**
-> （[docs/setup.md 5.3](../../docs/setup.md#53-ludusavi-の設定)）。
+> ⚠️ `toggledPaths` には**絶対パスの記述が必要で、値は端末ごとに異なる**。
+> **セーブ同期を使用するすべての端末で、このスクリプトを実行すること**
+> （[`config.yaml` への追加内容](../../docs/save-sync.md#configyaml-への追加内容)）。
