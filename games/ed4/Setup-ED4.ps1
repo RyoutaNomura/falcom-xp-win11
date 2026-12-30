@@ -12,10 +12,11 @@
 
  このスクリプトが「なぜそうしているか」は docs/ にある。ここには書かない。
    docs/analysis/ed4.md     ED4_XP.EXE を解析して確認した事実
-   docs/setup.md            必要な作業・設定
+   docs/setup.md            セットアップの手順
+   docs/settings.md         設定する値と、その理由
    docs/save-sync.md        セーブ同期
-   docs/troubleshooting.md  症状別の確認手順
-   CONTRIBUTING.md          スクリプトを触るときの規約
+   docs/troubleshooting.md  うまく動かないとき
+   CONTRIBUTING.md          スクリプトと文書を直すときの規約
 
  設計上の原則（CONTRIBUTING.md）:
    1. ゲーム本体のファイルには一切触れない
@@ -598,7 +599,7 @@ else {
     # ScreenMode
     #   0 → DLLDV\Win555 / Win565   （ゲーム自前のウィンドウ描画。ED4 はこちらで起動する）
     #   1 → DLLDV\Full555 / Full565 （排他フルスクリーン。ED4 はこの値では起動しない）
-    # 既定は 'keep' = 触らない。理由は docs/setup.md。
+    # 既定は 'keep' = 触らない。理由は docs/settings.md。
     #
     # EnableDirect3D
     #   cnc-ddraw は DirectDraw のみを実装していて Direct3D は持たないので 0。
@@ -850,7 +851,7 @@ Write-Host @"
        スクリーンモード : ウィンドウ    ← ED4 はこちらで起動する。既定では触らない
        Direct3D         : OFF          ← このスクリプトで設定済み
        サーフェイス     : 描画が崩れる場合は「システム」を試す
-       フレームレート   : 進行速度が変わる（docs/setup.md 5）
+       フレームレート   : 進行速度が変わる（docs/setup.md「進行速度を変える」）
   2. $ExeName を直接起動して、$AspectRatio で映ることを確認する
   3. 一度セーブして %APPDATA%\FALCOM\$ExeBase\SaveData ができたことを確認する
   4. Playnite に上記のプレイアクションで登録し、Playnite から起動する

@@ -1,5 +1,6 @@
 # `ED5_XP.EXE` の解析結果
 
+英雄伝説V「海の檻歌」。DEP・マニフェストなど 3 本に共通する仕様は[3 本の違いと共通事項](README.md)。
 **ED3 型（exe 自身が `DDRAW.dll` を import）と ED4 型（設定はレジストリ）の混在。**
 ED3 / ED4 のどちらのスクリプトをそのまま流用してもいけない。
 
@@ -64,8 +65,8 @@ SetDisplayMode(640, 480,  8, 0, 0)
 | 事実 | 帰結 |
 |---|---|
 | 本編が要求する色深度は **8bit** | **Windows 8 以降のデスクトップは 32bit 固定で、8bit の画面モードは存在しない。** cnc-ddraw が事実上の必須条件 |
-| 16bit を要求するのはオープニングの経路だけ | **`16BITCOLOR` は ED5 には当てない。** 16bit 前提なのは ED4 の描画ドライバの話（[analysis/ed4](ed4.md)） |
-| 排他フルスクリーン (`DDSCL_EXCLUSIVE`) を取りにいく | `nonexclusive=true` が要る（[setup 2.1](../setup.md#21-アスペクト比--maintas--aspect_ratio--nonexclusive)） |
+| 16bit を要求するのはオープニングの経路だけ | **`16BITCOLOR` は ED5 には当てない。** 16bit 前提なのは ED4 の描画ドライバの話（[ED4 のドライバ](ed4.md#dlldv--実行時にロードされるドライバ)） |
+| 排他フルスクリーン (`DDSCL_EXCLUSIVE`) を取りにいく | `nonexclusive=true` が要る（[4:3 を保つ](../settings.md#43-を保つ)） |
 | 解像度は 640x480 | **4:3 固定**（ED3 / ED4 と同じ） |
 
 `DDSCL_NORMAL`（ウィンドウ）側の分岐もコード上は存在するが、それを選ぶフラグ
@@ -158,15 +159,13 @@ dwButtons bit0 → 0x20    dwButtons bit1 → 0x40
 | 事実 | 帰結 |
 |---|---|
 | ジョイスティックは **WinMM の `joyGetPosEx`** でしか読まない | DirectInput / XInput の設定やシムは効かない。効くのは **WinMM 層**（joy.cpl の「優先デバイス」、`winmm.dll` の差し替え） |
-| **最初に `joyGetPosEx` が成功した ID** を使う。軸やボタンを持つかは見ない | 空の HID が先に見えると、そこに固定されて以後の入力は読まれない。ハンドヘルド端末で起きる（[gamepad](../gamepad.md)） |
+| **最初に `joyGetPosEx` が成功した ID** を使う。軸やボタンを持つかは見ない | 空の HID が先に見えると、そこに固定されて以後の入力は読まれない。ハンドヘルド端末で起きる（[直し方](../gamepad.md#2-rog-xbox-ally-などのハンドヘルド)） |
 | `JOY_RETURNPOV` を要求しない | **POV ハット（十字キー）は読まない。** X/Y 軸（左スティック）だけ |
 | ボタンは bit0 / bit1 のみ | **ボタン 1・2 しか使わない** |
 | 中央値は起動時の位置 | 起動時にスティックを倒していると以後ずれる |
 | `DirectInput` 設定はキーボード入力の方式だけを切り替える | OFF にすると `GetAsyncKeyState` 経路になる。**ジョイスティックには無関係** |
 | `Joystick` 設定はゲーム内メニューでも切り替わる（`0x41d3ce` 付近で 0x4d14d4 を書く） | レジストリ値と食い違っていてもゲーム内で ON にできる |
 
-ED3 も exe 自身が `DirectInputCreateA` を呼ぶが `joyGetPosEx` は import していないので、
-ジョイスティックの読み方は ED5 と違う（ED3 の解析は未実施）。ED4 は `DLLDV\DXIDev`（[analysis/ed4](ed4.md#dlldv--実行時にロードされるドライバ)）。
 **3 本のうち WinMM でジョイスティックを読むのは ED5 だけ。**
 
 ### デバッグログ
@@ -182,12 +181,8 @@ ED3 も exe 自身が `DirectInputCreateA` を呼ぶが `joyGetPosEx` は import
 
 → **`%APPDATA%\FALCOM\ED5_XP`**（フォルダ**直下**に `ED5SD000.DAT` 形式で置かれる）
 
-| | セーブの位置 |
-|---|---|
-| ED3 | `%APPDATA%\FALCOM\ED3_XP\SAVEDATA` |
-| ED4 | `%APPDATA%\FALCOM\ED4_XP\SaveData` |
-| **ED5** | **`%APPDATA%\FALCOM\ED5_XP`（サブフォルダ無し）** |
+ED3 / ED4 と違い、サブフォルダを作らない（[3 本の違い](README.md#3-本の違い)）。
 
-**設定がレジストリにあるので、ED3 のような同期の除外指定は不要**（[save-sync](../save-sync.md)）。
+**設定がレジストリにあるので、ED3 のような同期の除外指定は不要**（[スクリプトが書き込む設定](../save-sync.md#スクリプトが書き込む設定)）。
 スクリーンショットは `BMP\ED5_%02d-%02d-%02d-%02d-%02d.BMP` で、
 **ゲームフォルダ側**なので同期の対象外。

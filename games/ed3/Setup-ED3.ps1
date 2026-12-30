@@ -12,10 +12,11 @@
 
  このスクリプトが「なぜそうしているか」は docs/ にある。ここには書かない。
    docs/analysis/ed3.md     ED3_WIN.EXE を解析して確認した事実
-   docs/setup.md            必要な作業・設定
+   docs/setup.md            セットアップの手順
+   docs/settings.md         設定する値と、その理由
    docs/save-sync.md        セーブ同期
-   docs/troubleshooting.md  症状別の確認手順
-   CONTRIBUTING.md          スクリプトを触るときの規約
+   docs/troubleshooting.md  うまく動かないとき
+   CONTRIBUTING.md          スクリプトと文書を直すときの規約
 
  設計上の原則（CONTRIBUTING.md）:
    1. ゲーム本体のファイルには一切触れない
@@ -801,7 +802,7 @@ Write-Host @"
   次にやること
   ------------
   1. $ExeName を直接起動して、$AspectRatio で映ることを確認する
-  2. 進行速度はゲーム内「環境設定 → 画面描画」の FRAME で変える（docs/setup.md 5）。
+  2. 進行速度はゲーム内「環境設定 → 画面描画」の FRAME で変える（docs/setup.md「進行速度を変える」）。
      この値は $ExcludeFile に保存され、同期対象外にしてあるので端末ごとに変えられます。
   3. Playnite に上記のプレイアクションで登録し、Playnite から起動する
 

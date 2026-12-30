@@ -12,10 +12,11 @@
 
  このスクリプトが「なぜそうしているか」は docs/ にある。ここには書かない。
    docs/analysis/ed5.md     ED5_XP.EXE を解析して確認した事実
-   docs/setup.md            必要な作業・設定
+   docs/setup.md            セットアップの手順
+   docs/settings.md         設定する値と、その理由
    docs/save-sync.md        セーブ同期
-   docs/troubleshooting.md  症状別の確認手順
-   CONTRIBUTING.md          スクリプトを触るときの規約
+   docs/troubleshooting.md  うまく動かないとき
+   CONTRIBUTING.md          スクリプトと文書を直すときの規約
 
  ED3 / ED4 との違い（docs/analysis/ed5.md）:
    - ED3 と同じく exe 自身が DDRAW.dll を import する。DLLDV\ は無い
@@ -866,7 +867,7 @@ Write-Host @"
        BGM             : WAVE（WAVEDVD\ の WAV を鳴らす）/ MIDI / なし
        VRAM            : 描画が崩れる場合は「メイン」を試す（-GameSurface main）
        描画速度固定    : 自動 / 同期
-       描画精度        : 標準 / 少し粗い / 粗い（進行速度が変わる。docs/setup.md 5）
+       描画精度        : 標準 / 少し粗い / 粗い（進行速度が変わる。docs/setup.md「進行速度を変える」）
      画面モードの設定は存在しない（exe 側で排他フルスクリーン固定）。
      ウィンドウ表示は cnc-ddraw 側で作る。
   2. $ExeName を直接起動して、$AspectRatio で映ることを確認する

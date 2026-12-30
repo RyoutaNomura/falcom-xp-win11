@@ -1,5 +1,9 @@
 # `ED3_WIN.EXE` の解析結果
 
+英雄伝説III「白き魔女」。DEP・マニフェストなど 3 本に共通する仕様は[3 本の違いと共通事項](README.md)。
+
+ED4 / ED5 と違い、逆アセンブルはしていない。
+
 ## インポート（抜粋）
 
 ```
@@ -12,6 +16,14 @@ WINMM.dll     timeSetEvent, timeKillEvent,
 
 **`ED3_WIN.EXE` 自身が `DDRAW.dll` を import している。**
 
+## 画面
+
+640x480 (4:3) 固定。色深度は未確認。
+
+## 入力
+
+`DirectInputCreateA` を import していて、`joyGetPosEx` は import していない。
+パッドは DirectInput で読むとみられるが、読み方の詳細は未解析。少なくとも [ED5 の読み方](ed5.md#入力--exe-自身が-directinput-と-winmm-を直接呼ぶ)とは違う。
 ## 設定・セーブの保存先
 
 `fsetup.dll` を動的ロードして `GetUserPath` を呼ぶ。埋め込まれているベース文字列:
@@ -44,7 +56,7 @@ FRAME=8
 ```
 
 **設定ファイルがセーブデータと同じフォルダにある。**
-→ セーブ同期の際に除外指定が必要になる（[save-sync](../save-sync.md)）。
+→ セーブ同期の際に除外指定が必要になる（[スクリプトが書き込む設定](../save-sync.md#スクリプトが書き込む設定)）。
 
 ## `FRAME` = 進行速度
 

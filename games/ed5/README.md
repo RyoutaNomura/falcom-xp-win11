@@ -7,11 +7,14 @@
 | 設定の保存先 | レジストリ `HKCU\SOFTWARE\FALCOM\ED5_XP` |
 | セーブデータ | `%APPDATA%\FALCOM\ED5_XP`（**直下**。`SaveData` のようなサブフォルダは無い） |
 
-何をどう設定するかは [../../docs/setup.md](../../docs/setup.md)、その根拠は
-[../../docs/analysis/ed5.md](../../docs/analysis/ed5.md)。困ったときは
-[症状別の確認手順](../../docs/troubleshooting.md)。
-ROG Xbox Ally などのハンドヘルドで**ゲームパッドだけ効かない**ときは
-[docs/gamepad.md](../../docs/gamepad.md)（Armoury Crate のゲームプロファイルで直る）。
+| 知りたいこと | |
+|---|---|
+| セットアップの手順 | [docs/setup.md](../../docs/setup.md) |
+| 設定する値と、その理由 | [docs/settings.md](../../docs/settings.md) |
+| セーブデータの同期 | [docs/save-sync.md](../../docs/save-sync.md) |
+| うまく動かないとき | [docs/troubleshooting.md](../../docs/troubleshooting.md) |
+| パッドが効かないとき（`Test-ED5Pad.ps1` の使い方） | [docs/gamepad.md](../../docs/gamepad.md) |
+| 実行ファイルの解析結果 | [docs/analysis/ed5.md](../../docs/analysis/ed5.md) |
 
 ```powershell
 # 現状が意図どおりか確認するだけ（何も変更しない）
@@ -57,19 +60,9 @@ powershell -ExecutionPolicy Bypass -File .\Setup-ED5.ps1
 
 ## ED3 / ED4 との違い
 
-| | ED3 | ED4 | **ED5** |
-|---|---|---|---|
-| `DDRAW.dll` を import するもの | exe 自身 | `DLLDV\` の DLL | **exe 自身** |
-| 色深度 | — | 16bit | **8bit (256色)** |
-| `16BITCOLOR` | 不要 | **必須** | **不要** |
-| ゲーム側の画面モード設定 | 無し | `ScreenMode`（0 でないと起動しない） | **無し（排他フルスクリーン固定）** |
-| 設定の保存先 | `ED3_CFG.INI`（セーブと同じ場所） | レジストリ | **レジストリ** |
-| 同期からの除外 | **必要**（`ED3_CFG.INI`） | 不要 | **不要** |
+- **`16BITCOLOR` を当てない。** ED5 が要求するのは 8bit で、16bit 前提なのは ED4 の描画ドライバの話。
+  ED4 のスクリプトからコピーしてくると入ってしまう。
+- **ゲーム側に画面モードの設定が無い。** `ED5_XP.EXE` は常に排他フルスクリーンを取りにいくので、
+  ウィンドウ表示は cnc-ddraw 側（`nonexclusive=true`）で作る。
 
-> **ゲーム側に画面モードの設定は無い。** `ED5_CFG.EXE` にもフルスクリーン／ウィンドウの
-> 選択肢が無く、`ED5_XP.EXE` は常に排他フルスクリーンを取りにいく
-> （[docs/analysis/ed5.md](../../docs/analysis/ed5.md)）。
-> ウィンドウ表示は cnc-ddraw 側（`nonexclusive=true`）で作る。
-
-> **`16BITCOLOR` を当てないこと。** ED5 が要求するのは 8bit で、16bit 前提なのは
-> ED4 の描画ドライバの話。ED4 のスクリプトからコピーしてくると入ってしまう。
+3 本を並べた比較は[3 本の違い](../../docs/analysis/README.md#3-本の違い)。

@@ -1,48 +1,139 @@
-# 症状別の確認手順
+# うまく動かないとき
 
-> **まず `-VerifyOnly` を実行する。** 何も変更せず、現状と期待値の差分だけを出す。
->
-> ```powershell
-> powershell -ExecutionPolicy Bypass -File .\setup.ps1 -VerifyOnly
-> ```
+**まず `-VerifyOnly` を実行する。** 何も変更せず、現状と期待値の差分だけを出す。
 
-| 症状 | 上から順に確認する | 詳細 |
-|---|---|---|
-| **ED5 が起動しない / 一瞬で落ちる** | ① `ddraw.dll` がゲーム直下にあるか（**無いと 8bit モードが取れない**） ② 互換性レイヤーが `~ HIGHDPIAWARE` か（**`16BITCOLOR` は入れない**） ③ `ED5_CFG.EXE` で VRAM=**メイン**（`-GameSurface main`）を試す ④ `-Renderer gdi` を試す ⑤ BGM を「なし」にして音まわりを切り分ける | [setup 1](setup.md#1-cnc-ddraw-を置く) / [setup 4.3](setup.md#43-ed5--レジストリ-hkcusoftwarefalcomed5_xp) |
-| **ED5 で「DirectDraw Init FAILED」が出る** | `ddraw.dll` が読まれていない。ゲーム直下にあるか、別フォルダの `ddraw.ini` を見ていないか | [setup 1](setup.md#1-cnc-ddraw-を置く) |
-| **ED4 が起動しない** | ① 互換性レイヤーが `~ 16BITCOLOR HIGHDPIAWARE` か ② `ED4_ENV.EXE` で スクリーンモード=**ウィンドウ**、Direct3D=OFF ③ `ddraw.dll` をリネームして素で起動するか ④ サーフェイス=システム、2D/3D アクセラレーション OFF ⑤ ムービー再生 OFF ⑥ `PixelFormat` を明示（`2`=555 / `3`=565 / `0`=自動） | [setup 3](setup.md#3-互換性レイヤー) / [setup 4.1](setup.md#41-ed4--レジストリ-hkcusoftwarefalcomed4_xp) |
-| **起動時に砂時計のまま固まる** | しばらく待つ / 高速スタートアップを無効化 / 未使用の HDMI・DP 音声出力を無効化 | [下記](#起動直後に砂時計のまま固まる) |
-| **UAC が出る / `os error 740`** | 互換性レイヤーから `WINXPSP3` を外す。**HKLM 側も見る**（HKCU より優先） | [setup 3.1](setup.md#31-winxpsp3-を入れてはいけない理由) |
-| **画面が横に伸びる** | ① DPI スケーリングが 100% か ② `HIGHDPIAWARE` が入っているか ③ `ddraw.ini` に `maintas` **と** `aspect_ratio` の両方があるか ④ `nonexclusive=true` があるか ⑤ `cnc-ddraw config.exe` に反映されているか（無ければ ini が読まれていない） ⑥ ED4 は Direct3D が ON に戻っていないか ⑦ GPU 側のスケーリング設定 | [setup 2.1](setup.md#21-アスペクト比--maintas--aspect_ratio--nonexclusive) |
-| **ウィンドウにしたのにフルスクリーンのまま** | 枠込みで作業領域に収まっていない。`-WindowWidth 1280 -WindowHeight 960` などで小さくする | [setup 2.2](setup.md#22-ウィンドウサイズ--作業領域に収まること) |
-| **フォーカスを外すと BGM が止まる** | `ddraw.ini` の `noactivateapp=true` | [setup 2.4](setup.md#24-noactivateapptrue) |
-| **マウスがウィンドウに捕まる** | `ddraw.ini` の `adjmouse` / `devmode` が `false` か。それでも掴まれるならゲーム側（`DINPUT`） | [setup 2.3](setup.md#23-マウス) |
-| **描画が崩れる / 色がおかしい** | `-Renderer gdi` を試す（auto → opengl → direct3d9 → gdi）。ED4 は `ED4_ENV.EXE` でサーフェイス=システム、アクセラレーション OFF、ムービー OFF | [setup 2](setup.md#2-ddrawini-の値の理由) |
-| **進行が速すぎる / 遅すぎる** | ED3 は `FRAME`、ED4 は「フレームレート」、ED5 は「描画精度」。外部ツールは要らない | [setup 5](setup.md#5-進行速度) |
-| **ED5 でゲームパッドが効かない（以前は効いていた / 機種を問わず）** | ゲームを閉じて `games\ed5\Test-ED5Pad.ps1` を実行する。① `Joystick = 0` なら `ED5_CFG.EXE` かゲーム内の環境設定で「ジョイスティック」を「使用する」に戻す ② ED5 が選ぶ装置（ID 0 から最初に応答したもの）が実際のパッドか ③ 手順 3 のウィンドウで方向とボタン 1・2 が届くか ④ ゲーム起動時にパッドがつながっていたか（起動後の接続は認識しない） | [gamepad 1](gamepad.md#1-まず確認すること機種を問わず) |
-| **ゲームパッドが効かない（ED5 だけ。ED4 は効く）** | まず上の行の `Test-ED5Pad.ps1`。ハンドヘルド端末（ROG Xbox Ally など）なら Armoury Crate のライブラリに `ED5_XP.EXE` を登録し、ゲームプロファイルで操作モードをゲームパッドに固定する。ゲーム側（`ED5_CFG.EXE`）や `ddraw.ini` では直らない | [gamepad](gamepad.md) |
-| **端末切り替えのたびに競合ダイアログ** | 仕様。**必ず「ダウンロード」**を選ぶ。迷ったら「無視」 | [save-sync 2](save-sync.md#2-確認ダイアログの2系統) |
-| **Playnite からの起動が遅い** | rclone のクラウド API 往復。`--fast-list` を外す / `zip` 形式 / 世代を減らす | [save-sync](save-sync.md#同期速度の調整任意) |
-| **セーブが復元されない / 古いデータが戻る** | exe を直接起動していないか / 競合ダイアログで「ダウンロード」を選んだか / Playnite 拡張を併用していないか | [save-sync 4](save-sync.md#4-playnite-拡張ludusavi-for-playniteは使わない) |
-
-**最後の手段**: 互換性レイヤーに `WINXPSP3` を足すと起動することがある。
-ただし [setup 3.1](setup.md#31-winxpsp3-を入れてはいけない理由) のとおり Playnite 経由の起動を諦めることになる。
-
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup.ps1 -VerifyOnly
 ```
-reg add "HKCU\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers" ^
-    /v "C:\FALCOM\ED4_XP\ED4_XP.EXE" /t REG_SZ /d "~ WINXPSP3 16BITCOLOR HIGHDPIAWARE" /f
-```
+
+`[警告]` が出ていれば、症状に関係しそうなものから確認する。問題なく遊べているなら、警告があっても直さなくてよい。
+手がかりが無ければ、下の症状から探す。
+番号付きの項目は、上から順に試す。
+
+| 分類 | 症状 |
+|---|---|
+| **起動** | [ED4 が起動しない](#ed4-が起動しない) / [ED5 が起動しない、一瞬で落ちる](#ed5-が起動しない一瞬で落ちる) / [「DirectDraw Init FAILED」が出る](#ed5-でdirectdraw-init-failedが出る) / [UAC や `os error 740` が出る](#uac-や-os-error-740-が出る) / [砂時計のまま固まる](#砂時計のまま固まる) |
+| **表示** | [画面が横に伸びる](#画面が横に伸びる) / [ウィンドウにならない](#ウィンドウにしたのにフルスクリーンのまま) / [描画が崩れる、色がおかしい](#描画が崩れる色がおかしい) |
+| **操作・音** | [パッドが効かない](#ゲームパッドが効かない) / [マウスが捕まる](#マウスがウィンドウに捕まる) / [BGM が止まる](#フォーカスを外すと-bgm-が止まる) / [速すぎる、遅すぎる](#進行が速すぎる遅すぎる) |
+| **セーブ同期** | [競合ダイアログが出る](#端末を切り替えるたびに競合ダイアログが出る) / [起動が遅い](#playnite-からの起動が遅い) / [セーブが戻らない](#セーブが復元されない古いデータに戻る) |
 
 ---
 
-## 起動直後に砂時計のまま固まる
+## 起動
 
-Windows 側の設定なので、スクリプトは変更しない。手動で調整する。
+### ED4 が起動しない
+
+1. 互換性レイヤーが `~ 16BITCOLOR HIGHDPIAWARE` か（[互換性レイヤー](settings.md#互換性レイヤー)）
+2. `ED4_ENV.EXE` で、スクリーンモードが**ウィンドウ**、Direct3D が OFF か（[理由](settings.md#ed4-の-screenmode)）
+3. `ddraw.dll` の名前を変えて、cnc-ddraw 無しで起動するか
+4. `ED4_ENV.EXE` で、サーフェイスを「システム」、2D/3D アクセラレーションを OFF にする
+5. `ED4_ENV.EXE` で、ムービー再生を OFF にする
+6. レジストリの `PixelFormat` を明示する（`2`=555 / `3`=565 / `0`=自動）
+
+**最後の手段**: 互換性レイヤーに `WINXPSP3` を足すと起動することがある。
+ただし、[Playnite 経由では起動できなくなる](settings.md#winxpsp3-は入れない)。
+
+```powershell
+reg add "HKCU\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers" /v "C:\FALCOM\ED4_XP\ED4_XP.EXE" /t REG_SZ /d "~ WINXPSP3 16BITCOLOR HIGHDPIAWARE" /f
+```
+
+### ED5 が起動しない、一瞬で落ちる
+
+1. `ddraw.dll` がゲーム直下にあるか。**無いと 8bit の画面モードが取れない**（[cnc-ddraw](settings.md#cnc-ddraw)）
+2. 互換性レイヤーが `~ HIGHDPIAWARE` か。**`16BITCOLOR` は入れない**
+3. `ED5_CFG.EXE` で、VRAM を「メイン」にする（`-GameSurface main` でも同じ）
+4. `-Renderer gdi` を付けて `Setup-ED5.ps1` を実行する
+5. `ED5_CFG.EXE` で BGM を「なし」にして、音まわりの問題かどうかを分ける
+
+### ED5 で「DirectDraw Init FAILED」が出る
+
+`ddraw.dll` が読まれていない。ゲーム直下にあるか、別のフォルダに置いていないかを見る。
+
+### UAC や `os error 740` が出る
+
+互換性レイヤーから `WINXPSP3` と「管理者として実行」を外す（[理由](settings.md#winxpsp3-は入れない)）。
+**HKLM 側のエントリも見る。** HKCU より優先される（[設定したのに効かないとき](settings.md#設定したのに効かないとき)）。
+
+### 砂時計のまま固まる
 
 Windows を起動した直後に、砂時計カーソルのままウィンドウが出ないことがある。
 しばらく待てば起動する。サウンドデバイスの列挙待ちと見られる。
 
-出にくくするには:
+出にくくするには、Windows 側の設定を変える。
 
 - **高速スタートアップを無効化する** — 起動状態が毎回一定になる
 - **未使用の HDMI / DisplayPort 音声出力を無効化する** — 列挙対象を減らす
+
+---
+
+## 表示
+
+### 画面が横に伸びる
+
+1. Windows の画面のスケーリングが 100% か
+2. 互換性レイヤーに `HIGHDPIAWARE` が入っているか
+3. `ddraw.ini` に `maintas` **と** `aspect_ratio` の両方があるか
+4. `ddraw.ini` に `nonexclusive=true` があるか
+5. `cnc-ddraw config.exe` を開き、上の設定が反映されているか（無ければ ini が読まれていない。確認だけで、保存はしない）
+6. ED4 は、`ED4_ENV.EXE` で Direct3D が ON に戻っていないか
+7. GPU 側のスケーリング設定
+
+2 があれば、1 は 100% でなくてもよい。仕組みは [4:3 を保つ](settings.md#43-を保つ)。
+
+### ウィンドウにしたのにフルスクリーンのまま
+
+ウィンドウが、枠込みで画面の作業領域に収まっていない。`-WindowWidth 1280 -WindowHeight 960` などで
+小さくする（[ウィンドウの大きさ](settings.md#ウィンドウの大きさ)）。
+
+### 描画が崩れる、色がおかしい
+
+1. `-Renderer gdi` を付けて `Setup-*.ps1` を実行する（ほかの候補は `opengl` / `direct3d9`）
+2. ED4 は、`ED4_ENV.EXE` でサーフェイスを「システム」、アクセラレーションとムービーを OFF にする
+3. ED5 は、`ED5_CFG.EXE` で VRAM を「メイン」にする
+
+---
+
+## 操作・音
+
+### ゲームパッドが効かない
+
+ED5 で効かないときは [gamepad.md](gamepad.md)。確認スクリプトで原因を分けられる。
+
+### マウスがウィンドウに捕まる
+
+`ddraw.ini` の `adjmouse` と `devmode` が `false` か。それでも掴まれるなら、ゲーム側（`DINPUT`）の動作。
+cnc-ddraw で試せる設定は[マウス](settings.md#マウス)の項にある。
+
+### フォーカスを外すと BGM が止まる
+
+`ddraw.ini` に `noactivateapp=true` があるか（[理由](settings.md#フォーカスを外したときの音)）。
+
+### 進行が速すぎる、遅すぎる
+
+ゲームの設定で変える。外部ツールは要らない（[進行速度を変える](setup.md#進行速度を変える)）。
+
+---
+
+## セーブ同期
+
+### 端末を切り替えるたびに競合ダイアログが出る
+
+仕様どおりの動作。**必ず「ダウンロード」**を選ぶ。迷ったら「無視」
+（[競合ダイアログの選び方](save-sync.md#競合ダイアログの選び方)）。
+
+### Playnite からの起動が遅い
+
+rclone がクラウドと何度も通信している。`--fast-list` を外す、`zip` 形式にする、世代を減らす
+（[同期を速くする](save-sync.md#同期を速くする任意)）。
+
+### セーブが復元されない、古いデータに戻る
+
+1. exe を直接起動していないか。**Playnite から起動しないと同期されない**
+2. 競合ダイアログで「ダウンロード」を選んだか
+3. Playnite 拡張（Ludusavi for Playnite）を併用していないか（[理由](save-sync.md#playnite-拡張は使わない)）
+
+---
+
+## 参考
+
+- [cnc-ddraw: 起動しないときの報告方法（デバッグログ版の入手先）](https://github.com/FunkyFr3sh/cnc-ddraw/issues/44)

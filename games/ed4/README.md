@@ -7,9 +7,13 @@
 | 設定の保存先 | レジストリ `HKCU\SOFTWARE\FALCOM\ED4_XP` |
 | セーブデータ | `%APPDATA%\FALCOM\ED4_XP\SaveData` |
 
-何をどう設定するかは [../../docs/setup.md](../../docs/setup.md)、その根拠は
-[../../docs/analysis/ed4.md](../../docs/analysis/ed4.md)。困ったときは
-[症状別の確認手順](../../docs/troubleshooting.md)。
+| 知りたいこと | |
+|---|---|
+| セットアップの手順 | [docs/setup.md](../../docs/setup.md) |
+| 設定する値と、その理由 | [docs/settings.md](../../docs/settings.md) |
+| セーブデータの同期 | [docs/save-sync.md](../../docs/save-sync.md) |
+| うまく動かないとき | [docs/troubleshooting.md](../../docs/troubleshooting.md) |
+| 実行ファイルの解析結果 | [docs/analysis/ed4.md](../../docs/analysis/ed4.md) |
 
 ```powershell
 # 現状が意図どおりか確認するだけ（何も変更しない）
@@ -55,5 +59,5 @@ powershell -ExecutionPolicy Bypass -File .\Setup-ED4.ps1
 
 > **`ScreenMode` は既定では書き換えない。** ED4 は `0`（ウィンドウ）でないと起動しないが、
 > 動いている値をスクリプトが勝手に上書きしないことを優先している
-> （[docs/setup.md 4.1](../../docs/setup.md#41-ed4--レジストリ-hkcusoftwarefalcomed4_xp)）。
+> （[ED4 の `ScreenMode`](../../docs/settings.md#ed4-の-screenmode)）。
 > 明示するときだけ `-GameScreenMode window`。
