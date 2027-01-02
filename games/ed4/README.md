@@ -37,8 +37,8 @@ powershell -ExecutionPolicy Bypass -File .\Setup-ED4.ps1
 | パラメータ | 既定値 | 説明 |
 |---|---|---|
 | `-GameDir` / `-ExeName` | `C:\FALCOM\ED4_XP` / `ED4_XP.EXE` | インストール先 |
-| `-GameName` | `英雄伝説IV 朱紅い雫` | ludusavi / Playnite 上の名前。**両者で完全に一致させること** |
-| `-SaveRelPath` | `FALCOM/ED4_XP/SaveData` | セーブデータの保存先（`<winAppData>` 起点） |
+| `-GameName` | `英雄伝説IV 朱紅い雫` | Shiori Cloud / Playnite 上の名前。ludusavi から移行する場合は、ludusavi の登録名と完全に一致させること |
+| `-SaveRelPath` | `FALCOM/ED4_XP/SaveData` | セーブデータの保存先（`%APPDATA%` 起点） |
 | `-Mode` | `fullscreen` | `ddraw.ini` に適用するプロファイル（`window` / `fullscreen`） |
 | `-AspectRatio` | `4:3` | 空の場合、`aspect_ratio` を出力しない |
 | `-WindowWidth` / `-WindowHeight` | 1440 / 1080 | ウィンドウサイズ。作業領域に収まらない場合は自動で縮小する |
@@ -52,13 +52,14 @@ powershell -ExecutionPolicy Bypass -File .\Setup-ED4.ps1
 | `-SkipGameSettings` | off | レジストリのゲーム側設定を変更しない |
 | `-CncSourceDir` | （なし） | cnc-ddraw の取得元フォルダ（未指定の場合は GitHub から取得） |
 | `-ZipPath` / `-SkipDownload` | — | ローカルの zip を使用する / ダウンロードを行わない |
+| `-ReplaceGameDef` | off | 登録済みのゲーム定義の内容が異なる場合に、ID を維持して書き直す（日時付きの `*.bak` を作成する） |
 | `-VerifyOnly` | off | **設定を変更せず、現在値と期待値の差分を検証する** |
 | `-WhatIfOnly` | off | 設定を変更せず、変更内容のみを表示する |
 
 ## 処理フロー
 
 前提確認 → cnc-ddraw 配置 → ddraw プロファイル生成 → レジストリ（互換性レイヤー /
-`EnableDirect3D`）→ ludusavi → Playnite の登録内容表示 → 検証。
+`EnableDirect3D`）→ Shiori Cloud のゲーム定義 → Playnite の登録内容表示 → 検証。
 
 > **`ScreenMode` は既定では変更しない。** ED4 の起動には `0`（ウィンドウ）が必要だが、
 > 既存の設定を暗黙に上書きしない設計としている

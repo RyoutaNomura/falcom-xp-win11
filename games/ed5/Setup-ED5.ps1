@@ -6,7 +6,7 @@
 
  構成:
    cnc-ddraw (ddraw.dll を置くだけ) + 互換性レイヤー HIGHDPIAWARE
-   + ludusavi wrap によるセーブ同期 + Playnite から起動
+   + Shiori Cloud によるセーブ同期 + Playnite から起動
 
  常駐プロセスなし。管理者権限なし。互換モードなし。ランチャーなし。
 
@@ -47,10 +47,11 @@ param(
     # 実行ファイル名（レジストリキー名もここから導出する）
     [string] $ExeName = 'ED5_XP.EXE',
 
-    # ludusavi / Playnite 上のゲーム名。両者で完全に一致させること
+    # Shiori Cloud のゲーム定義と Playnite 上のゲーム名。
+    # ludusavi から移行するときは ludusavi のカスタムゲーム名と完全に一致させること
     [string] $GameName = '英雄伝説V 海の檻歌',
 
-    # セーブデータの位置（<winAppData> は ludusavi が %APPDATA% に展開する）
+    # セーブデータの位置（%APPDATA% からの相対パス。ゲーム定義では {appdata}/ を前に付けて書く）
     # ED5 はセーブがこのフォルダ直下に置かれる（ED4 の SaveData のような階層は無い）
     [string] $SaveRelPath = 'FALCOM/ED5_XP',
 
@@ -106,6 +107,9 @@ param(
 
     # 既存の ddraw.ini / プロファイルを上書きしない
     [switch] $KeepExistingProfiles,
+
+    # Shiori Cloud のゲーム定義が既にあり内容が異なるとき、ID を維持して書き直す（日時付きの *.bak を作る）
+    [switch] $ReplaceGameDef,
 
     # 何も変更せず、現状が意図どおりかだけ確認する
     [switch] $VerifyOnly,
@@ -167,42 +171,25 @@ function Expand-Template([string] $Text, [hashtable] $Map) {
 }
 
 
-function Get-Indent([string] $Line) {
-    return ($Line.Length - $Line.TrimStart().Length)
-}
-
-function Find-TopLevel {
-    # $Pattern に一致する最初の行番号。無ければ -1
-    param([string[]] $Lines, [string] $Pattern)
-    for ($i = 0; $i -lt $Lines.Count; $i++) {
-        if ($Lines[$i] -match $Pattern) { return $i }
+function Read-GameDef([string] $Path) {
+    # Shiori Cloud のゲーム定義（1 階層のキーと文字列のリストだけの YAML）から、照合に使う項目を読む。
+    $def = @{ Path = $Path; id = ''; name = ''; exe = ''; saves = @(); exclude = @() }
+    $key = ''
+    foreach ($line in [System.IO.File]::ReadAllLines($Path, [System.Text.Encoding]::UTF8)) {
+        if ($line -match '^([A-Za-z_]+):\s*(.*?)\s*$') {
+            $key = $Matches[1]
+            $val = $Matches[2].Trim('"', "'")
+            if (@('id', 'name', 'exe') -contains $key) { $def[$key] = $val }
+        }
+        elseif ((@('saves', 'exclude') -contains $key) -and $line -match '^\s*-\s+(?:root:\s*)?(.*?)\s*$') {
+            $def[$key] += $Matches[1].Trim('"', "'")
+        }
     }
-    return -1
+    return $def
 }
 
-function Find-LineUnder {
-    # $StartIndex の行の「配下」（より深いインデントが続く範囲）だけを対象に $Pattern を探す。
-    # config.yaml には backup: と restore: に同名のキー（toggledPaths など）があるので、
-    # ブロックを限定しないと取り違えて別のセクションを壊す。
-    param([string[]] $Lines, [int] $StartIndex, [string] $Pattern)
-    if ($StartIndex -lt 0) { return -1 }
-    $pIndent = Get-Indent $Lines[$StartIndex]
-    for ($i = $StartIndex + 1; $i -lt $Lines.Count; $i++) {
-        if ($Lines[$i] -match '^\s*$') { continue }
-        if ((Get-Indent $Lines[$i]) -le $pIndent) { return -1 }
-        if ($Lines[$i] -match $Pattern) { return $i }
-    }
-    return -1
-}
-
-function Add-LinesAfter {
-    # $Index の直後に $Insert を差し込んだ新しい配列を返す
-    param([string[]] $Lines, [int] $Index, [string[]] $Insert)
-    $new = @()
-    if ($Index -ge 0) { $new += $Lines[0..$Index] }
-    $new += $Insert
-    if ($Index + 1 -lt $Lines.Count) { $new += $Lines[($Index + 1)..($Lines.Count - 1)] }
-    return ,$new
+function ConvertTo-ComparablePath([string] $Path) {
+    return ($Path -replace '[\\/]+', '/').TrimEnd('/')
 }
 
 function Write-Utf8NoBom([string] $Path, [string] $Text) {
@@ -277,29 +264,31 @@ foreach ($t in @('window.ini.tmpl','fullscreen.ini.tmpl')) {
 }
 Write-Ok "ddraw テンプレート: $TemplateDir"
 
-# ludusavi
-$ludusavi = $null
-$cmd = Get-Command 'ludusavi.exe' -ErrorAction SilentlyContinue
-if ($cmd) { $ludusavi = $cmd.Source }
-if (-not $ludusavi) {
-    foreach ($p in @(
-        "$env:LOCALAPPDATA\Microsoft\WinGet\Links\ludusavi.exe",
-        "$env:ProgramFiles\Ludusavi\ludusavi.exe"
-    )) {
-        if (Test-Path -LiteralPath $p) { $ludusavi = $p; break }
-    }
+# Shiori Cloud
+$shiori = $null
+$cmd = Get-Command 'shiori-cloudw.exe' -ErrorAction SilentlyContinue
+if ($cmd) { $shiori = $cmd.Source }
+if (-not $shiori) {
+    $p = "$env:LOCALAPPDATA\Programs\shiori-cloud\shiori-cloudw.exe"
+    if (Test-Path -LiteralPath $p) { $shiori = $p }
 }
-if ($ludusavi) { Write-Ok "ludusavi: $ludusavi" }
-else           { Write-Warn2 'ludusavi.exe が PATH 上に見つかりません。Playnite の設定で絶対パスが必要になります。' }
+if ($shiori) { Write-Ok "Shiori Cloud: $shiori" }
+else { Write-Warn2 'shiori-cloudw.exe が見つかりません（%LOCALAPPDATA%\Programs\shiori-cloud\ に置く）。Playnite の設定で絶対パスが必要になります。' }
 
-# config.yaml が無ければセーブ同期の手順だけを飛ばす。表示まわりの設定は最後まで行う。
-$ludCfg      = Join-Path $env:APPDATA 'ludusavi\config.yaml'
-$useLudusavi = Test-Path -LiteralPath $ludCfg
-if ($useLudusavi) {
-    Write-Ok "ludusavi 設定: $ludCfg"
-} else {
-    Write-Warn2 "$ludCfg がありません。セーブ同期の設定は飛ばします（表示まわりの設定は行います）。"
-    Write-Info  'セーブ同期を使うなら ludusavi を一度起動して設定を作り、もう一度実行してください。'
+# 設定（config.yaml）が無くてもゲーム定義は書く。保存先の設定は shiori-cloud init で後から作れる
+$scDir   = Join-Path $env:APPDATA 'shiori-cloud'
+$scCfg   = Join-Path $scDir 'config.yaml'
+$scGames = Join-Path $scDir 'games'
+if (Test-Path -LiteralPath $scCfg) { Write-Ok "Shiori Cloud 設定: $scCfg" }
+else { Write-Warn2 "$scCfg がありません。shiori-cloud init で保存先を設定してください（ゲーム定義は先に書いておきます）。" }
+
+# ludusavi から移行中か（ludusavi の設定とバックアップには触れない）
+$ludCfg = Join-Path $env:APPDATA 'ludusavi\config.yaml'
+if (Test-Path -LiteralPath $ludCfg) {
+    $ludText = Get-Content -LiteralPath $ludCfg -Raw -Encoding UTF8
+    if ($ludText -match ('(?m)^\s*-\s+name:\s*"?' + [regex]::Escape($GameName) + '"?\s*$')) {
+        Write-Info "ludusavi にも `"$GameName`" が登録されています。バックアップは shiori-cloud import ludusavi で取り込めます。"
+    }
 }
 
 # Playnite
@@ -307,21 +296,6 @@ $pnCfg = Join-Path $env:APPDATA 'Playnite\config.json'
 if (Test-Path -LiteralPath $pnCfg) { Write-Ok 'Playnite: 検出' }
 else { Write-Warn2 'Playnite が見つかりません。手順5の登録は手動で行ってください。' }
 
-# rclone（クラウド同期に必要）
-# ludusavi は未設定でも apps.rclone: ブロックを書き出すので、"rclone" という
-# 文字列の有無では判定できない。apps.rclone.path の中身を見る。
-if ($useLudusavi) {
-    $cfgLines   = (Get-Content -LiteralPath $ludCfg -Raw -Encoding UTF8) -split "`r?`n"
-    $rcloneIdx  = Find-LineUnder $cfgLines (Find-TopLevel $cfgLines '^apps:\s*$') '^\s+rclone:\s*$'
-    $rclonePath = ''
-    $rpIdx      = Find-LineUnder $cfgLines $rcloneIdx '^\s+path:\s*'
-    if ($rpIdx -ge 0) { $rclonePath = (($cfgLines[$rpIdx] -split ':', 2)[1]).Trim().Trim('"', "'") }
-    if ($rclonePath) {
-        Write-Ok "rclone: $rclonePath"
-    } else {
-        Write-Warn2 'ludusavi に rclone が設定されていません（apps.rclone.path が空）。クラウド同期は動きません。'
-    }
-}
 
 # ============================================== 1. cnc-ddraw の入手と配置
 
@@ -386,7 +360,7 @@ else {
     }
 
     if ($src) {
-        # コピーに失敗しても以降の手順（プロファイル / レジストリ / ludusavi）は続ける。
+        # コピーに失敗しても以降の手順（プロファイル / レジストリ / Shiori Cloud）は続ける。
         # ここで止まると中途半端な状態で終わってしまう。
         try {
             foreach ($n in @('ddraw.dll', 'ddraw.reference.ini', 'cnc-ddraw config.exe')) {
@@ -586,7 +560,7 @@ if ($layerValue -match '16BITCOLOR') {
     Write-Info 'ED5 が要求するのは 8bit で、それは cnc-ddraw が受けています。'
 }
 if ($layerValue -match 'WINXPSP3') {
-    Write-Warn2 'WINXPSP3 が入っています。これが UAC 昇格を誘発し、ludusavi wrap が os error 740 で失敗します。'
+    Write-Warn2 'WINXPSP3 が入っています。これが UAC 昇格を誘発し、Playnite からの起動（shiori-cloudw.exe 経由）が os error 740 で失敗します。'
 }
 
 # --- 3b. ゲーム設定 -----------------------------------------------------------
@@ -659,106 +633,105 @@ else {
     Write-Info 'Frame / 音量 / BGM デバイスは触りません（端末ごとに好みで）。'
 }
 
-# ==================================================== 4. ludusavi
+# ==================================================== 4. Shiori Cloud
 
-Write-Head '4. ludusavi の設定'
+Write-Head '4. Shiori Cloud のゲーム定義'
 
-if (-not $useLudusavi) {
-    Write-Info 'config.yaml が無いため、セーブ同期の設定は行いません。'
-    Write-Info 'セーブ同期を使うなら ludusavi を一度起動してから再実行してください。'
+# 同じゲームの定義が 2 つあると、別の保存先に同期されるか、名前で起動できなくなる。
+# ファイル名や ID ではなく内容（ID・名前・実行ファイル）で、登録済みの定義を探す。
+$wantExe  = ConvertTo-ComparablePath $ExePath
+$wantSave = ConvertTo-ComparablePath "{appdata}/$SaveRelPath"
+$excludes = @()
+
+$found = @()
+if (Test-Path -LiteralPath $scGames) {
+    $found = @(Get-ChildItem -LiteralPath $scGames -File |
+        Where-Object { @('.yaml', '.yml') -contains $_.Extension } |
+        ForEach-Object { Read-GameDef $_.FullName } |
+        Where-Object { $_.id -eq $GameName -or $_.name -eq $GameName -or (ConvertTo-ComparablePath $_.exe) -eq $wantExe })
 }
-else {
 
-    $yaml     = Get-Content -LiteralPath $ludCfg -Raw -Encoding UTF8
-    $ludLines = $yaml -split "`r?`n"
-    $dirty    = $false
+# ID はサーバー上のフォルダ名になる。登録済みなら必ずその ID を使い、新規なら import ludusavi と同じくゲーム名にする。
+$defPath = Join-Path $scGames "$GameName.yaml"
+$defId   = $GameName
+$runName = $GameName
+$diff    = @()
+if ($found.Count -eq 1) {
+    $def     = $found[0]
+    $defPath = $def.Path
+    $defId   = $def.id
+    if ($def.name) { $runName = $def.name } else { $runName = $def.id }
+    if ((ConvertTo-ComparablePath $def.exe) -ne $wantExe) { $diff += "exe が `"$($def.exe)`"（期待値は `"$ExePath`"）" }
+    if (@($def.saves | ForEach-Object { ConvertTo-ComparablePath $_ }) -notcontains $wantSave) { $diff += "saves に `"$wantSave`" がない" }
+    foreach ($x in $excludes) {
+        if ($def.exclude -notcontains $x) { $diff += "exclude に `"$x`" がない" }
+    }
+}
 
-    # --- 4a. カスタムゲーム -------------------------------------------------------
-
-    $entry = @(
-        "  - name: $GameName"
-        '    integration: override'
-        '    files:'
-        "      - `"<winAppData>/$SaveRelPath`""
-        '    registry: []'
-        '    installDir: []'
-        '    winePrefix: []'
+if ($found.Count -gt 1) {
+    Write-Warn2 "`"$GameName`" のゲーム定義が $($found.Count) 件あります。同期先が分かれるため、使用しない方を削除してください。"
+    foreach ($d in $found) { Write-Info "ID `"$($d.id)`": $($d.Path)" }
+}
+elseif ($found.Count -eq 1 -and $diff.Count -eq 0) {
+    Write-Ok "ゲーム定義は登録済み: $defPath"
+}
+elseif ($found.Count -eq 1 -and ($VerifyOnly -or -not $ReplaceGameDef)) {
+    Write-Warn2 "ゲーム定義の内容が期待値と異なります: $defPath"
+    foreach ($x in $diff) { Write-Info $x }
+    Write-Info '既存の設定を守るため変更しません。-ReplaceGameDef を指定すると、ID を維持して書き直します。'
+}
+elseif ($VerifyOnly) {
+    Write-Warn2 "ゲーム定義がありません: $defPath"
+}
+elseif (Test-Change "ゲーム定義を書く: $defPath") {
+    if (-not (Test-Path -LiteralPath $scGames)) { New-Item -ItemType Directory -Path $scGames -Force | Out-Null }
+    # 書き直しは何度もありうるので、Backup-Once（初回だけ）ではなく日時付きの名前で毎回残す
+    if ($found.Count -eq 1) {
+        $bak = "$defPath.$(Get-Date -Format 'yyyyMMdd-HHmmss').bak"
+        Copy-Item -LiteralPath $defPath -Destination $bak
+        Write-Info "退避: $bak"
+    }
+    # 値は単一引用符で囲む（YAML では \ がそのまま扱われる）
+    $q = { "'" + ($args[0] -replace "'", "''") + "'" }
+    $defLines = @(
+        '# Game definition written by falcom-xp-win11'
+        "id: $(& $q $defId)"
+        "name: $(& $q $runName)"
+        "exe: $(& $q $ExePath)"
+        'saves:'
+        "- $(& $q "{appdata}/$SaveRelPath")"
     )
-
-    # 登録済みかどうかは customGames: の配下にある "- name:" 行だけを見る。
-    # 全文の部分一致だと、前方一致する別名（"... 完全版" など）を誤検出し、
-    # ludusavi が引用符付きで書き戻したときには逆に毎回重複エントリを足してしまう。
-    $cgIdx      = Find-TopLevel $ludLines '^customGames:\s*(\[\]\s*)?$'
-    $nameRe     = '^\s*-\s+name:\s*"?' + [regex]::Escape($GameName) + '"?\s*$'
-    $registered = ($cgIdx -ge 0) -and ((Find-LineUnder $ludLines $cgIdx $nameRe) -ge 0)
-
-    if ($registered) {
-        Write-Ok "カスタムゲーム `"$GameName`" は登録済み"
+    if ($excludes.Count -gt 0) {
+        $defLines += 'exclude:'
+        foreach ($x in $excludes) { $defLines += "- $(& $q $x)" }
     }
-    elseif ($VerifyOnly) {
-        Write-Warn2 "カスタムゲーム `"$GameName`" が ludusavi に登録されていません。"
-    }
-    elseif ($cgIdx -ge 0) {
-        if (Test-Change "customGames に `"$GameName`" を追加") {
-            if ($ludLines[$cgIdx] -match '\[\]') { $ludLines[$cgIdx] = 'customGames:' }
-            $ludLines = Add-LinesAfter -Lines $ludLines -Index $cgIdx -Insert $entry
-            $dirty = $true
-        }
-    }
-    else {
-        if (Test-Change "customGames セクションを作って `"$GameName`" を追加") {
-            # 末尾の空行を落としてから追記し、最後に改行を1つだけ残す
-            $tail = @($ludLines)
-            while ($tail.Count -gt 0 -and $tail[$tail.Count - 1] -match '^\s*$') {
-                $tail = @($tail[0..($tail.Count - 2)])
-            }
-            $ludLines = @($tail) + @('customGames:') + $entry + @('')
-            $dirty = $true
-        }
-    }
+    Write-Utf8NoBom $defPath (($defLines -join "`n") + "`n")
+    Write-Ok "ゲーム定義を書きました: $defPath"
+}
 
-    # --- 4b. 書き込み -------------------------------------------------------------
-    # $dirty は Test-Change が $true を返したときにしか立たないので、
-    # -WhatIfOnly / -VerifyOnly でここに入ることはない。
+Write-Info "セーブ先: %APPDATA%\$($SaveRelPath -replace '/','\')"
+Write-Info "ゲーム ID: `"$defId`"（サーバー上のフォルダ名。すべての端末で同じ ID にすること）"
 
-    if ($dirty) {
-        Backup-Once $ludCfg
-        Write-Utf8NoBom $ludCfg (($ludLines -join "`n"))
-        Write-Ok 'config.yaml を更新しました。'
-    }
-    elseif (-not $NoChange) {
-        Write-Info 'config.yaml の変更はありません。'
-    }
-
-    Write-Info "セーブ先: %APPDATA%\$($SaveRelPath -replace '/','\')"
-    Write-Info 'ED5 の設定はレジストリにあるので、ED3 の ED3_CFG.INI のような'
-    Write-Info '「同期から外す」指定は不要です。Frame は自動的に端末ごとの値になります。'
-    Write-Info 'スクリーンショット (BMP\) はゲームフォルダ側なので同期対象外です。'
-
-    # 実際に検出できるか確認
-    # -VerifyOnly / -WhatIfOnly では実行しない。ludusavi の起動はマニフェスト更新の
-    # ネットワークアクセスと %APPDATA%\ludusavi への書き込みを伴うため。
-    if ($ludusavi -and -not $NoChange) {
-        Write-Host ''
-        Write-Info 'ludusavi でスキャンして検出できるか確認します...'
+# 定義を読めるか確認する。ローカルのファイルを読むだけで、サーバーには触れない。
+# それでも外部コマンドなので -VerifyOnly / -WhatIfOnly では実行しない（CONTRIBUTING.md 2.4）。
+if ($shiori -and -not $NoChange) {
+    $scCli = Join-Path (Split-Path -Parent $shiori) 'shiori-cloud.exe'
+    if (Test-Path -LiteralPath $scCli) {
         $prevEnc = $null
         $prevEap = $ErrorActionPreference
         try {
-            # PowerShell 5.1 はネイティブコマンドの出力をコンソールのコードページ (日本語環境では
-            # CP932) で解釈する。--api の JSON は UTF-8 なので、揃えないとゲーム名が化けて必ず不一致になる。
+            # shiori-cloud の出力は UTF-8。揃えないと日本語が化ける
             $prevEnc = [Console]::OutputEncoding
             [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-            # ネイティブコマンドの stderr で終了させない
             $ErrorActionPreference = 'Continue'
-            $out = & $ludusavi backup --preview --api $GameName 2>&1 | Out-String
-            if ($out -notmatch [regex]::Escape($GameName)) {
-                Write-Warn2 'ludusavi がこのゲームを検出できませんでした。セーブデータが未作成かもしれません。'
-                Write-Info  '一度ゲームを起動してセーブしてから、もう一度試してください。'
+            $out = & $scCli games 2>&1 | Out-String
+            if ($out -match ('(?m)^' + [regex]::Escape($defId) + '\s')) {
+                Write-Ok 'shiori-cloud がゲーム定義を読めました。'
             } else {
-                Write-Ok 'ludusavi が検出しました。'
+                Write-Warn2 ('shiori-cloud がゲーム定義を読めませんでした: ' + $out.Trim())
             }
         } catch {
-            Write-Warn2 ("ludusavi の実行に失敗: " + $_.Exception.Message)
+            Write-Warn2 ("shiori-cloud の実行に失敗: " + $_.Exception.Message)
         } finally {
             $ErrorActionPreference = $prevEap
             if ($prevEnc) { [Console]::OutputEncoding = $prevEnc }
@@ -770,19 +743,19 @@ else {
 
 Write-Head '5. Playnite への登録（手動）'
 
-$ludExe = if ($ludusavi) { $ludusavi } else { 'ludusavi' }
-$playniteArgs = "wrap --name `"$GameName`" --gui --cloud-sync --ask-downgrade --force-restore --force-backup -- `"$ExePath`""
+$scExe = if ($shiori) { $shiori } else { '%LOCALAPPDATA%\Programs\shiori-cloud\shiori-cloudw.exe' }
+$playniteArgs = "run `"$runName`" -- `"$ExePath`""
 
 Write-Host ''
 Write-Host '  Playnite → ゲームを追加 → 手動で追加 → 「操作」タブ → プレイアクション' -ForegroundColor White
 Write-Host ''
 Write-Host ('    名前          : ' + $GameName)              -ForegroundColor White
 Write-Host  '    種類          : ファイル'                    -ForegroundColor White
-Write-Host ('    パス          : ' + $ludExe)                 -ForegroundColor White
+Write-Host ('    パス          : ' + $scExe)                 -ForegroundColor White
 Write-Host ('    引数          : ' + $playniteArgs)           -ForegroundColor Yellow
 Write-Host ('    作業フォルダー: ' + $GameDir)                -ForegroundColor White
 Write-Host ''
-Write-Host '    --force（無印）は絶対に付けないこと。クラウド競合の確認まで消えます。' -ForegroundColor Magenta
+Write-Host '    ludusavi wrap から切り替える場合は、「パス」と「引数」を上記の値に変更する（docs/save-sync.md）。' -ForegroundColor Gray
 
 if (Test-Change '引数をクリップボードにコピー') {
     try { Set-Clipboard -Value $playniteArgs; Write-Ok 'クリップボードにコピーしました。' }

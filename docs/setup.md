@@ -9,11 +9,11 @@
 | 項目 | 要件 |
 |---|---|
 | ゲーム本体（インストール済み） | 必須。既定の場所は `C:\FALCOM\ED3_XP` / `C:\FALCOM\ED4_XP` / `C:\FALCOM\ED5_XP` |
-| [ludusavi](https://github.com/mtkennerly/ludusavi) / [rclone](https://rclone.org/) / [Playnite](https://playnite.link/) | セーブデータを端末間で同期する場合のみ |
+| Shiori Cloud（非公開の自作ツール） / [rclone](https://rclone.org/) / [Playnite](https://playnite.link/) | セーブデータを端末間で同期する場合のみ |
 
 - cnc-ddraw（DirectDraw 互換の描画 DLL）は、スクリプトが自動で取得する。
-- セーブ同期を使用する場合は、事前に ludusavi を起動して `config.yaml` を生成し、rclone のリモートを設定する。
-  `config.yaml` が存在しない場合、同期の設定のみスキップされる。生成後にスクリプトを再実行すれば設定できる。
+- セーブ同期を使用する場合は、Shiori Cloud の管理画面で保存先を設定する（[セーブデータの同期](save-sync.md#設定手順)）。
+  未導入の場合は警告が表示されるが、ゲーム定義の作成と表示まわりの設定は完了する。
 
 ## 2. スクリプトの実行
 
@@ -99,9 +99,9 @@ Remove-Item "C:\FALCOM\ED4_XP\ddraw.dll"
 # 2. 互換性レイヤーを削除する
 reg delete "HKCU\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers" /v "C:\FALCOM\ED4_XP\ED4_XP.EXE" /f
 
-# 3. ludusavi の設定を、スクリプトによる初回変更前の状態に復元する
-Move-Item "$env:APPDATA\ludusavi\config.yaml.bak" "$env:APPDATA\ludusavi\config.yaml" -Force
+# 3. Shiori Cloud のゲーム定義を削除する（セーブ同期をやめる場合のみ）
+Remove-Item "$env:APPDATA\shiori-cloud\games\英雄伝説IV 朱紅い雫.yaml"
 ```
 
-- 手順 3 の対象は全タイトル共通のファイルであり、他のタイトルの登録と、初回変更後に手動で変更した設定も復元前の内容に戻る。
+- 手順 3 を行っても、端末のセーブデータと、サーバー上の履歴は残る。
 - ED4 では、必要に応じて `ED4_ENV.EXE` でスクリーンモードと Direct3D を元の値に戻す。

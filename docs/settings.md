@@ -37,15 +37,17 @@
 | **ED4** | `~ 16BITCOLOR HIGHDPIAWARE` | `HKCU\SOFTWARE\FALCOM\ED4_XP` の `EnableDirect3D` を `0` に設定する。`ScreenMode` は `-GameScreenMode` の指定時のみ変更する |
 | **ED5** | `~ HIGHDPIAWARE` | `HKCU\SOFTWARE\FALCOM\ED5_XP` の `Surface` を、`-GameSurface` の指定時のみ変更する |
 
-### ludusavi の `config.yaml`
+### Shiori Cloud のゲーム定義
 
-| 追加する内容 | 対象 |
+`%APPDATA%\shiori-cloud\games\` に、タイトルごとに 1 ファイルを作成する。登録済みの場合は変更しない
+（`-ReplaceGameDef` の指定時のみ書き直す）。
+
+| 内容 | 対象 |
 |---|---|
-| `customGames` に、セーブデータの保存先を 1 件 | 全タイトル |
-| `backup.toggledPaths` に、`ED3_CFG.INI` の除外指定を 1 行 | ED3 |
+| ID・ゲーム名・実行ファイル・セーブデータの保存先 | 全タイトル |
+| `ED3_CFG.INI` の除外指定 | ED3 |
 
-詳細は[`config.yaml` への追加内容](save-sync.md#configyaml-への追加内容)を参照。
-`config.yaml` が存在しない場合は、警告を表示してこの処理をスキップする。
+詳細は[ゲーム定義](save-sync.md#ゲーム定義)を参照。Shiori Cloud の `config.yaml` と、ludusavi の設定は変更しない。
 
 ### 変更対象外
 
@@ -55,7 +57,7 @@
 - **ED5 の音量 / `Frame` / `BGM` / `Flip`**、および既定では `Surface`
 - **Playnite の設定** — 登録用の引数の表示とクリップボードへのコピーのみ行う。登録は手動
 
-既存ファイルの変更前に `*.bak` を作成する（作成済みの場合は上書きしない）。
+既存ファイルの変更前に `*.bak` を作成する（作成済みの場合は上書きしない。ゲーム定義のみ、日時付きの名前で毎回作成する）。
 `-WhatIfOnly` / `-VerifyOnly` の指定時は、ファイル・レジストリ・ネットワーク・
 クリップボードのいずれも操作しない。
 
@@ -178,7 +180,7 @@ ED3 / ED5 は、実行ファイル自身が `DDRAW.dll` を呼び出すため不
 
 ### `WINXPSP3`（非推奨）
 
-**`WINXPSP3` は UAC 昇格を誘発する。** `ludusavi wrap` はゲームを `CreateProcess` で
+**`WINXPSP3` は UAC 昇格を誘発する。** `shiori-cloudw.exe` はゲームを `CreateProcess` で
 起動するが、`CreateProcess` は昇格に対応しないため、Playnite 経由の起動が次のエラーで失敗する。
 
 ```

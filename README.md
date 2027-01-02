@@ -15,7 +15,7 @@
 
 - **ED4 / ED5 の起動対応**: 現行の Windows が提供しない 16bit / 8bit カラーの画面モードを補完する
 - **表示モードの切り替え**: 全タイトルでウィンドウ / フルスクリーンに対応し、アスペクト比 4:3 を維持する
-- **セーブデータの端末間同期**（任意）: Playnite からの起動時に復元、終了時にバックアップを自動実行する
+- **セーブデータの端末間同期**（任意）: Playnite からの起動時と終了時に自動で同期する（非公開の自作ツール Shiori Cloud が必要）
 
 常駐プロセス・管理者権限・DLL インジェクションは使用せず、ゲーム本体のファイルも変更しない。
 [アンインストール](docs/setup.md#アンインストール)は、追加したファイルと設定の削除で完了する。
@@ -45,7 +45,7 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1
 |---|---|
 | [セットアップ手順](docs/setup.md) | 導入、動作確認、進行速度の変更、アンインストール |
 | [トラブルシューティング](docs/troubleshooting.md) | 症状別の確認項目と対処 |
-| [セーブデータの同期](docs/save-sync.md) | Playnite / ludusavi / rclone による端末間同期 |
+| [セーブデータの同期](docs/save-sync.md) | Playnite / Shiori Cloud / rclone による端末間同期 |
 | スクリプト仕様: [ED3](games/ed3/README.md) / [ED4](games/ed4/README.md) / [ED5](games/ed5/README.md) | パラメータ、処理フロー、タイトル固有の情報 |
 
 **開発者向け**
