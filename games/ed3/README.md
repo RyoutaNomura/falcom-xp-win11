@@ -37,8 +37,8 @@ powershell -ExecutionPolicy Bypass -File .\Setup-ED3.ps1
 | パラメータ | 既定値 | 説明 |
 |---|---|---|
 | `-GameDir` / `-ExeName` | `C:\FALCOM\ED3_XP` / `ED3_WIN.EXE` | インストール先 |
-| `-GameName` | `英雄伝説III 白き魔女` | ludusavi / Playnite 上の名前。**両者で完全に一致させること** |
-| `-SaveRelPath` | `FALCOM/ED3_XP/SAVEDATA` | セーブデータの保存先（`<winAppData>` 起点） |
+| `-GameName` | `英雄伝説III 白き魔女` | Shiori Cloud / Playnite 上の名前。ludusavi から移行する場合は、ludusavi の登録名と完全に一致させること |
+| `-SaveRelPath` | `FALCOM/ED3_XP/SAVEDATA` | セーブデータの保存先（`%APPDATA%` 起点） |
 | `-ExcludeFile` | `ED3_CFG.INI` | セーブ同期から除外する設定ファイル |
 | `-Mode` | `window` | `ddraw.ini` に適用するプロファイル（`window` / `fullscreen`） |
 | `-AspectRatio` | `4:3` | 空の場合、`aspect_ratio` を出力しない |
@@ -51,17 +51,14 @@ powershell -ExecutionPolicy Bypass -File .\Setup-ED3.ps1
 | `-KeepExistingProfiles` | off | 既存の ini を維持する |
 | `-CncSourceDir` | （なし） | cnc-ddraw の取得元フォルダ（未指定の場合は GitHub から取得） |
 | `-ZipPath` / `-SkipDownload` | — | ローカルの zip を使用する / ダウンロードを行わない |
+| `-ReplaceGameDef` | off | 登録済みのゲーム定義の内容が異なる場合に、ID を維持して書き直す（日時付きの `*.bak` を作成する） |
 | `-VerifyOnly` | off | **設定を変更せず、現在値と期待値の差分を検証する** |
 | `-WhatIfOnly` | off | 設定を変更せず、変更内容のみを表示する |
 
 ## 処理フロー
 
 前提確認 → cnc-ddraw 配置 → ddraw プロファイル生成 → 互換性レイヤー →
-ludusavi（`customGames` 追加 + `ED3_CFG.INI` を `toggledPaths` で除外）→
+Shiori Cloud のゲーム定義（`ED3_CFG.INI` を除外）→
 Playnite の登録内容表示 → 検証。
 
 ゲーム内の設定（`ED3_CFG.INI`）は変更しない。
-
-> ⚠️ `toggledPaths` には**絶対パスの記述が必要で、値は端末ごとに異なる**。
-> **セーブ同期を使用するすべての端末で、このスクリプトを実行すること**
-> （[`config.yaml` への追加内容](../../docs/save-sync.md#configyaml-への追加内容)）。

@@ -35,11 +35,11 @@ powershell -ExecutionPolicy Bypass -File .\Test-ED5Pad.ps1
 **Armoury Crate SE のゲームプロファイルで、操作モードをゲームパッドに固定する。**
 
 1. Armoury Crate SE のライブラリに **`ED5_XP.EXE` 本体**を手動で追加する
-   （Playnite や `ludusavi.exe` ではなく、ゲームの実行ファイルを登録する）
+   （Playnite や `shiori-cloudw.exe` ではなく、ゲームの実行ファイルを登録する）
 2. その**ゲームプロファイル**で、操作モードを**ゲームパッド**に固定する
 3. ゲームを再起動する
 
-Playnite / ludusavi / スクリプトの設定変更は不要。Armoury Crate は**前面のプロセス**に応じて
+Playnite / Shiori Cloud / スクリプトの設定変更は不要。Armoury Crate は**前面のプロセス**に応じて
 プロファイルを切り替えるため、Playnite からの起動時にも適用される。
 
 `ED5_CFG.EXE` の「DirectInput」や `ddraw.ini` の変更では解決しない。
@@ -59,7 +59,7 @@ Playnite / ludusavi / スクリプトの設定変更は不要。Armoury Crate �
 
 ### 代替手段
 
-前項で解決しない場合は、記載順に試行する。4 を除き、Playnite / ludusavi からの起動方法の変更は不要。
+前項で解決しない場合は、記載順に試行する。4 を除き、Playnite / Shiori Cloud からの起動方法の変更は不要。
 
 1. **同じゲームプロファイルのキーマッピング**で、スティックと各ボタンをゲームの操作キーに割り当てる。
    ドライバ層で変換されるため、ゲームの入力方式に依存しない。
@@ -80,7 +80,7 @@ Playnite / ludusavi / スクリプトの設定変更は不要。Armoury Crate �
    十字キーを使用する場合は、X/Y 軸に割り当てるマッパー設定（DigitalGamepad 相当）を選択する。
    `winmm.dll` の他の関数（`timeSetEvent` / `midiStream*` / `mciSendCommandA` など）が正常に転送されるかは、実機での確認が必要。
 4. **Steam Input**（他の手段で解決しない場合のみ）。仮想 Xbox 360 パッドは認識されるが、Steam からの起動が前提となり、
-   Playnite + ludusavi によるセーブ同期とプレイ時間の計測が機能しなくなる。
+   Playnite + Shiori Cloud によるセーブ同期とプレイ時間の計測が機能しなくなる。
 
 ---
 
@@ -132,7 +132,7 @@ Armoury Crate のゲームパッドモードは、Windows に対する内蔵パ�
 
 `0` に変更された原因は未確認。ゲーム内の環境設定で「ジョイスティック」が OFF のまま保存されたと推測される
 （ED5 は[ゲーム内のメニューでもこの値を切り替える](../../docs/analysis/ed5.md#ポーリング)）。
-ludusavi の登録は `registry: []` のため、セーブ同期による変更ではない。
+セーブ同期はレジストリを対象としないため、同期による変更ではない。
 
 Steam（Xbox 拡張機能ドライバー入り）、Armoury Crate、`XBOX Synthetic Gamepad Bus` が存在する環境だが、
 WinMM の ID 0 は実際のパッドであり、いずれも原因ではなかった。

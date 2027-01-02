@@ -38,7 +38,7 @@ Use_Fullscreen.cmd
 *.bak
 
 # --- 個人情報が混ざりうるもの -----------------------------------------------
-# ludusavi の config.yaml には rclone のリモート ID が入る
+# Shiori Cloud / ludusavi の config.yaml には rclone のリモートの情報が入る
 config.yaml
 
 # --- OS / エディタ -----------------------------------------------------------

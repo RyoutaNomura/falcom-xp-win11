@@ -172,7 +172,7 @@ SendDlgItemMessage(id2, BM_SETCHECK, (value == 0))
 画面モードは実行ファイル側で固定されており、Direct3D を使用する経路もない。
 
 **設定はレジストリに保存され、セーブデータのフォルダには含まれない。**
-→ セーブ同期での除外指定は不要（[`config.yaml` への追加内容](../save-sync.md#configyaml-への追加内容)）。
+→ セーブ同期での除外指定は不要（[ゲーム定義](../save-sync.md#ゲーム定義)）。
 
 ## 進行速度
 
